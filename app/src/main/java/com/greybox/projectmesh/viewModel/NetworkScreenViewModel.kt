@@ -36,8 +36,9 @@ data class NetworkUiState(
 
 class NetworkScreenViewModel(
     di: DI,
-    @Suppress("UNUSED_PARAMETER") savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
 ) : StateViewModel<NetworkUiState>(NetworkUiState()), DIAware {
+
 
     override val di = di
     private val node: AndroidVirtualNode by instance()
