@@ -5,8 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.GlobalApp
 import com.greybox.projectmesh.arch.StateViewModel
+import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.server.AppServer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.kodein.di.DI
@@ -21,6 +23,7 @@ data class ReceiveUiState(
 class ReceiveScreenViewModel(di: DI, savedStateHandle: SavedStateHandle) :
     StateViewModel<ReceiveUiState>(ReceiveUiState()) {
     private val appServer: AppServer by di.instance()
+    private val settings: SettingsRepository by di.instance()
     private val receiveDir: File by di.instance(tag = GlobalApp.TAG_RECEIVE_DIR)
 
     init {
@@ -34,6 +37,18 @@ class ReceiveScreenViewModel(di: DI, savedStateHandle: SavedStateHandle) :
 
     private fun ReceiveUiState.withTransfers(transfers: List<AppServer.IncomingTransferInfo>) =
         copy(incomingTransfers = transfers.toList())
+
+    internal suspend fun autoAcceptWhileVisible() {
+        combine(settings.autoFinish, appServer.incomingTransfers) { enabled, transfers ->
+            if (enabled) {
+                transfers.filter { it.status == AppServer.Status.PENDING }
+            } else {
+                emptyList()
+            }
+        }.collect { pendingTransfers ->
+            pendingTransfers.forEach { transfer -> onAccept(transfer) }
+        }
+    }
 
     /*
     If user accept the file, then the file will be downloaded to specific directory

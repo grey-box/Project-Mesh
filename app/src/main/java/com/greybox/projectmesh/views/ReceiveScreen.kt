@@ -41,7 +41,10 @@ import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.greybox.projectmesh.R
 import com.greybox.projectmesh.ViewModelFactory
@@ -68,6 +71,14 @@ fun ReceiveScreen(
     ),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.autoAcceptWhileVisible()
+        }
+    }
+
     HandleIncomingTransfers(
         uiState = uiState,
         onAccept = viewModel::onAccept,
@@ -87,19 +98,7 @@ fun HandleIncomingTransfers(
     val di: DI = localDI()
     val settings: SettingsRepository by di.instance()
     val context = LocalContext.current
-    val autoFinishEnabled by settings.autoFinish.collectAsState()
     val defaultUri by settings.saveToFolder.collectAsState()
-
-    LaunchedEffect(autoFinishEnabled, uiState.incomingTransfers) {
-        if (autoFinishEnabled) {
-            uiState.incomingTransfers
-                .filter { it.status == AppServer.Status.PENDING } // Only pending transfers
-                .forEach { transfer ->
-                    // Automatically trigger accept action
-                    onAccept(transfer)
-                }
-        }
-    }
 
     fun openFile(transfer: AppServer.IncomingTransferInfo){
         // get the file from the IncomingTransferInfo object
