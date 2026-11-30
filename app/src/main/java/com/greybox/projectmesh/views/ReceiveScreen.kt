@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.greybox.projectmesh.R
 import com.greybox.projectmesh.ViewModelFactory
@@ -51,7 +52,7 @@ import org.kodein.di.DI
 import org.kodein.di.instance
 import java.io.File
 import androidx.compose.material3.HorizontalDivider
-import com.greybox.projectmesh.viewModel.ReceiveScreenModel
+import com.greybox.projectmesh.viewModel.ReceiveUiState
 import com.greybox.projectmesh.BuildConfig
 import com.greybox.projectmesh.ui.theme.MeshTheme
 
@@ -66,7 +67,7 @@ fun ReceiveScreen(
         )
     ),
 ) {
-    val uiState by viewModel.uiState.collectAsState(ReceiveScreenModel())
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
     HandleIncomingTransfers(
         uiState = uiState,
         onAccept = viewModel::onAccept,
@@ -78,7 +79,7 @@ fun ReceiveScreen(
 
 @Composable
 fun HandleIncomingTransfers(
-    uiState: ReceiveScreenModel,
+    uiState: ReceiveUiState,
     onAccept: (AppServer.IncomingTransferInfo) -> Unit = {},
     onDecline: (AppServer.IncomingTransferInfo) -> Unit = {},
     onDelete: (AppServer.IncomingTransferInfo) -> Unit = {},
