@@ -4,7 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.GlobalApp
+import com.greybox.projectmesh.R
 import com.greybox.projectmesh.arch.StateViewModel
+import com.greybox.projectmesh.arch.UserMessage
+import com.greybox.projectmesh.data.FileSaveResult
+import com.greybox.projectmesh.data.ReceivedFileSaver
 import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.server.AppServer
 import kotlinx.coroutines.Dispatchers
@@ -18,12 +22,14 @@ import java.io.File
 @Immutable
 data class ReceiveUiState(
     val incomingTransfers: List<AppServer.IncomingTransferInfo> = emptyList(),
+    val userMessage: UserMessage? = null,
 )
 
 class ReceiveScreenViewModel(di: DI, savedStateHandle: SavedStateHandle) :
     StateViewModel<ReceiveUiState>(ReceiveUiState()) {
     private val appServer: AppServer by di.instance()
     private val settings: SettingsRepository by di.instance()
+    private val fileSaver: ReceivedFileSaver by di.instance()
     private val receiveDir: File by di.instance(tag = GlobalApp.TAG_RECEIVE_DIR)
 
     init {
@@ -83,5 +89,23 @@ class ReceiveScreenViewModel(di: DI, savedStateHandle: SavedStateHandle) :
         viewModelScope.launch {
             appServer.onDeleteIncomingTransfer(transfer)
         }
+    }
+
+    fun onDownload(transfer: AppServer.IncomingTransferInfo) {
+        viewModelScope.launch {
+            val result = fileSaver.save(transfer, settings.saveToFolder.value)
+            val message = when (result) {
+                FileSaveResult.SUCCESS -> R.string.receive_file_saved
+                FileSaveResult.FILE_UNAVAILABLE -> R.string.error_file_unavailable
+                FileSaveResult.FOLDER_CREATE_FAILED -> R.string.error_folder_create_failed
+                FileSaveResult.SELECTED_FOLDER_FAILED -> R.string.error_save_folder_failed
+                FileSaveResult.SAVE_FAILED -> R.string.error_file_save_failed
+            }
+            setState { copy(userMessage = UserMessage(message)) }
+        }
+    }
+
+    fun onUserMessageShown() {
+        setState { copy(userMessage = null) }
     }
 }
