@@ -23,6 +23,11 @@
     <string name="general">General</string>
     <string name="language">Idioma</string>
     <string name="theme">Tema</string>
+    <string name="text_size">Tamaño del texto</string>
+    <string name="text_size_small">Pequeño</string>
+    <string name="text_size_default">Predeterminado</string>
+    <string name="text_size_large">Grande</string>
+    <string name="text_size_extra_large">Muy grande</string>
     <string name="network">Red</string>
     <string name="server">Servidor</string>
     <string name="restart">Reiniciar</string>
@@ -47,6 +52,7 @@
     <string name="reset">Restablecer</string>
 
     <string name="log">Registro</string>
+    <string name="logs_copied">¡Registros copiados!</string>
 
     <string name="chat">Chat</string>
     <string name="concurrency_reset">Estado de concurrencia STA/AP restablecido -&gt; Desconocido</string>

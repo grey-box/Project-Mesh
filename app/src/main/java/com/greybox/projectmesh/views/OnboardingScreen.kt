@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,32 +19,34 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.WifiTethering
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.greybox.projectmesh.GlobalApp
-import com.greybox.projectmesh.extension.getLocalIpFromDI
+import com.greybox.projectmesh.R
+import com.greybox.projectmesh.ViewModelFactory
+import com.greybox.projectmesh.ui.theme.MeshTheme
+import com.greybox.projectmesh.ui.theme.rememberReduceMotion
+import com.greybox.projectmesh.viewModel.OnboardingPhase
 import com.greybox.projectmesh.viewModel.OnboardingViewModel
 import kotlinx.coroutines.launch
 import org.kodein.di.compose.localDI
@@ -52,77 +55,70 @@ private const val PAGE_COUNT = 3
 
 private data class InfoPage(
     val illustration: ImageVector,
-    val headline: String,
-    val body: String,
+    val headline: Int,
+    val body: Int,
 )
 
 private val infoPages = listOf(
     InfoPage(
         illustration = Icons.Outlined.Hub,
-        headline = "Stay connected — even without Wi-Fi or signal.",
-        body = "Project Mesh lets nearby phones talk to each other directly, like a walkie-talkie for your phone — no internet needed."
+        headline = R.string.onboarding_s1_title,
+        body = R.string.onboarding_s1_body
     ),
     InfoPage(
         illustration = Icons.Outlined.WifiTethering,
-        headline = "Your phone may also help pass along messages for nearby devices.",
-        body = "This keeps everyone connected. It uses a small amount of battery and data."
+        headline = R.string.onboarding_s2_title,
+        body = R.string.onboarding_s2_body
     ),
 )
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun OnboardingScreen(
-    onComplete: () -> Unit
+    viewModel: OnboardingViewModel = viewModel(
+        factory = ViewModelFactory(
+            di = localDI(),
+            owner = LocalSavedStateRegistryOwner.current,
+            vmFactory = { di, _ -> OnboardingViewModel(di) },
+            defaultArgs = null,
+        )),
+    onSetupComplete: () -> Unit
 ) {
-    val di = localDI()
-    val localIp = getLocalIpFromDI(di)
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
 
-    val factory = remember {
-        object : ViewModelProvider.Factory {
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                if (modelClass.isAssignableFrom(OnboardingViewModel::class.java)) {
-                    @Suppress("UNCHECKED_CAST")
-                    return OnboardingViewModel(
-                        userRepository = GlobalApp.GlobalUserRepo.userRepository,
-                        prefs = GlobalApp.GlobalUserRepo.prefs,
-                        localIp = localIp  // pass the local IP here
-                    ) as T
-                }
-                throw IllegalArgumentException("Unknown ViewModel class")
-            }
-        }
+    // When setup finishes the ViewModel's phase becomes Complete, and this
+    // effect is what tells the app shell. MainActivity then swaps to AppNavHost.
+    LaunchedEffect(uiState.phase) {
+        if (uiState.phase == OnboardingPhase.Complete) onSetupComplete()
     }
-
-    val onboardingViewModel: OnboardingViewModel = viewModel(factory = factory)
-    val uiState by onboardingViewModel.uiState.collectAsState()
 
     val pagerState = rememberPagerState(initialPage = 0) { PAGE_COUNT }
     val scope = rememberCoroutineScope()
     val isLastPage = pagerState.currentPage == PAGE_COUNT - 1
+    val reduceMotion = rememberReduceMotion()
 
-    BackHandler(enabled = pagerState.currentPage > 0) {
-        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+    // Honours the system "Remove animations" setting. The page still changes; it just does
+    // not slide there. A full-width horizontal pan is among the motions most likely to
+    // provoke nausea or dizziness in someone with a vestibular disorder, and onboarding is
+    // the one screen nobody can skip past. SC 2.3.3 (Animation from Interactions).
+    val goToPage: suspend (Int) -> Unit = { page ->
+        if (reduceMotion) pagerState.scrollToPage(page)
+        else pagerState.animateScrollToPage(page)
     }
 
-    val finishOnboarding: () -> Unit = {
-        if (uiState.username.isNullOrBlank()) {
-            onboardingViewModel.blankUsernameGenerator{ generatedName ->
-                onboardingViewModel.onUsernameChange(generatedName)
+    // User-education page opened from onboarding. Onboarding runs outside AppNavHost,
+    // so we swap screens with local state instead of navController. The ViewModel
+    // is the single state holder.
+    val showHowItWorks = uiState.showHowItWorks
 
-                onboardingViewModel.handleFirstTimeSetup { onComplete() }
-            }
-        } else {
-            onboardingViewModel.handleFirstTimeSetup { onComplete() }
-        }
-
-        onboardingViewModel.handleFirstTimeSetup { onComplete() }
+    BackHandler(enabled = pagerState.currentPage > 0 && !showHowItWorks) {
+        scope.launch { goToPage(pagerState.currentPage - 1) }
     }
 
-    val skipOnboarding: () -> Unit = {
-        onboardingViewModel.blankUsernameGenerator { generatedName ->
-            onboardingViewModel.onUsernameChange(generatedName)
-            onboardingViewModel.handleFirstTimeSetup { onComplete() }
-        }
+    if (showHowItWorks) {
+        // pagerState is remembered above, so returning keeps the user on the same page
+        HowMeshWorksScreen(onBackClick = viewModel::onHowItWorksDismiss)
+        return
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -130,19 +126,25 @@ fun OnboardingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .imePadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(horizontal = MeshTheme.spacing.md, vertical = MeshTheme.spacing.md)
         ) {
-            // Skip — top-right, same position on every screen
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                TextButton(onClick = skipOnboarding) {
-                    Text(
-                        text = "Skip",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                if (isLastPage) {
+                    // Keep the row height so the pager doesn't shift when Skip is hidden
+                    Spacer(modifier = Modifier.height(ButtonDefaults.MinHeight))
+                } else {
+                    TextButton(
+                        onClick = viewModel::onSkipClick,
+                        enabled = uiState.phase == OnboardingPhase.Editing
+                    ) {
+                        Text(
+                            text = stringResource(R.string.onboarding_skip),
+                            color = MeshTheme.colors.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -153,11 +155,14 @@ fun OnboardingScreen(
                     .fillMaxWidth()
             ) { page ->
                 if (page < infoPages.size) {
-                    InfoPageContent(infoPages[page])
+                    InfoPageContent(
+                        page = infoPages[page],
+                        onLearnMore = if (page == 0) (viewModel::onHowItWorksClick) else null
+                    )
                 } else {
                     UsernamePageContent(
                         username = uiState.username,
-                        onUsernameChange = { newValue -> onboardingViewModel.onUsernameChange(newValue) }
+                        onUsernameChange = viewModel::onUsernameChange
                     )
                 }
             }
@@ -166,25 +171,32 @@ fun OnboardingScreen(
                 currentPage = pagerState.currentPage,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .padding(top = 14.dp, bottom = 10.dp)
+                    .padding(top = MeshTheme.spacing.md, bottom = MeshTheme.spacing.sm)
             )
 
             Button(
                 onClick = {
                     if (isLastPage) {
-                        finishOnboarding()
+                        // Only the FINAL Next (Get started) belongs to the ViewModel —
+                        // pager navigation stays here in the composable.
+                        viewModel.onNextClick()
                     } else {
-                        scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                        scope.launch { goToPage(pagerState.currentPage + 1) }
                     }
                 },
-                shape = RoundedCornerShape(12.dp),
+                enabled = uiState.phase == OnboardingPhase.Editing,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    // heightIn, not height. A hard 48dp clipped the label at the 200% font
+                    // scale Android permits — and this is the first screen anyone sees, so
+                    // a user who runs large text met a button whose text was cut off
+                    // before they had used the app at all. SC 1.4.4.
+                    .heightIn(min = MeshTheme.size.buttonHeight)
             ) {
                 Text(
-                    text = "Next",
-                    fontWeight = FontWeight.Bold
+                    text = stringResource(
+                        if (isLastPage) R.string.onboarding_get_started else R.string.onboarding_next
+                    )
                 )
             }
         }
@@ -192,30 +204,35 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun InfoPageContent(page: InfoPage) {
+private fun InfoPageContent(page: InfoPage, onLearnMore: (() -> Unit)? = null) {
     Column(modifier = Modifier.fillMaxSize()) {
-        // Illustration placeholder block
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 20.dp)
-                .height(120.dp)
+                .padding(top = MeshTheme.spacing.sm, bottom = MeshTheme.spacing.lg)
+                .height(MeshTheme.size.illustrationPanel)
                 .background(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(16.dp)
+                    color = MeshTheme.colors.primaryContainer,
+                    shape = MeshTheme.shapes.large
                 ),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = page.illustration,
-                contentDescription = null, // decorative
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(56.dp)
+                contentDescription = null,
+                tint = MeshTheme.colors.onPrimaryContainer,
+                modifier = Modifier.size(MeshTheme.size.iconEmptyState)
             )
         }
-        Headline(page.headline)
-        Spacer(modifier = Modifier.height(10.dp))
-        BodyText(page.body)
+        Headline(stringResource(page.headline))
+        Spacer(modifier = Modifier.height(MeshTheme.spacing.sm))
+        BodyText(stringResource(page.body))
+        if (onLearnMore != null) {
+            Spacer(modifier = Modifier.height(MeshTheme.spacing.sm))
+            TextButton(onClick = onLearnMore) {
+                Text(text = stringResource(R.string.how_mesh_works_link))
+            }
+        }
     }
 }
 
@@ -225,16 +242,15 @@ private fun UsernamePageContent(
     onUsernameChange: (String) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        Headline("Welcome to Project Mesh!")
-        Spacer(modifier = Modifier.height(10.dp))
-        BodyText("Please set your username:")
-        Spacer(modifier = Modifier.height(16.dp))
+        Headline(stringResource(R.string.onboarding_s3_title))
+        Spacer(modifier = Modifier.height(MeshTheme.spacing.sm))
+        BodyText(stringResource(R.string.onboarding_s3_body))
+        Spacer(modifier = Modifier.height(MeshTheme.spacing.md))
         OutlinedTextField(
             value = username,
             onValueChange = onUsernameChange,
-            label = { Text("Username") },
+            label = { Text(stringResource(R.string.onboarding_username_label)) },
             singleLine = true,
-            shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -244,9 +260,12 @@ private fun UsernamePageContent(
 private fun Headline(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface
+        style = MeshTheme.typography.headlineSmall,
+        color = MeshTheme.colors.onSurface,
+        // headlineSmall made this look like a heading; it did not make it one. Declaring
+        // it means TalkBack announces "heading" and can jump between onboarding pages by
+        // heading rather than swiping through each paragraph. SC 1.3.1.
+        modifier = Modifier.semantics { heading() }
     )
 }
 
@@ -254,8 +273,8 @@ private fun Headline(text: String) {
 private fun BodyText(text: String) {
     Text(
         text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        style = MeshTheme.typography.bodyMedium,
+        color = MeshTheme.colors.onSurfaceVariant
     )
 }
 
@@ -266,19 +285,21 @@ private fun PageIndicator(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(MeshTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically
     ) {
         repeat(PAGE_COUNT) { index ->
             val active = index == currentPage
             Box(
                 modifier = Modifier
-                    .width(if (active) 16.dp else 6.dp)
-                    .height(6.dp)
+                    .width(if (active) MeshTheme.size.pageIndicatorDotActive else MeshTheme.size.pageIndicatorDot)
+                    .height(MeshTheme.size.pageIndicatorDot)
                     .background(
-                        color = if (active) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outlineVariant,
-                        shape = if (active) RoundedCornerShape(3.dp) else CircleShape
+                        color = if (active) MeshTheme.colors.primary
+                        else MeshTheme.colors.outlineVariant,
+                        // A 3dp radius on a 6dp-tall box is just a stadium, which is what
+                        // CircleShape already gives at any size, so both states use it.
+                        shape = CircleShape
                     )
             )
         }

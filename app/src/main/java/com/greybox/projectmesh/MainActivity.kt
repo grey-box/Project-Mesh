@@ -82,9 +82,9 @@ class MainActivity : ComponentActivity(), DIAware {
 
             val locale = LocaleUtil.applyLocale(context, ui.languageCode)
             key(locale) {
-                ProjectMeshTheme(appTheme = ui.theme) {
+                ProjectMeshTheme(appTheme = ui.theme, textSize = ui.textSize) {
                     if (!ui.hasRunBefore) {
-                        OnboardingScreen(onComplete = appViewModel::completeOnboarding)
+                        OnboardingScreen(onSetupComplete = appViewModel::completeOnboarding)
                     } else {
                         AppNavHost(di, ui.startDestination, onScreenChanged = appViewModel::onScreenChanged)
                     }
