@@ -66,5 +66,5 @@
     <string name="manual_test">Test manuel</string>
     <string name="reset">Réinitialiser</string>
     <string name="concurrency_reset">État de concurrence STA/AP réinitialisé -&gt; Inconnu</string>
-
+    <string name="logs_copied">Journaux copiés !</string>
 </resources>

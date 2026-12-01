@@ -52,6 +52,7 @@
     <string name="reset">Restablecer</string>
 
     <string name="log">Registro</string>
+    <string name="logs_copied">¡Registros copiados!</string>
 
     <string name="chat">Chat</string>
     <string name="concurrency_reset">Estado de concurrencia STA/AP restablecido -&gt; Desconocido</string>
