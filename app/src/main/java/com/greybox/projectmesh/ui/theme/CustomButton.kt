@@ -5,9 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,119 +21,104 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import androidx.compose.material3.OutlinedButton
+import com.greybox.projectmesh.ui.theme.AppTheme
+import com.greybox.projectmesh.ui.theme.MeshTheme
+import com.greybox.projectmesh.ui.theme.ProjectMeshTheme
+import androidx.compose.ui.text.style.TextOverflow
 
 // This is a pre-defined button with white background and black text
 @Composable
-fun TransparentButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    text: String,
-    enabled: Boolean = false
-) {
-    Button(
+fun TransparentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(
         onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White, // Background color
-            contentColor = Color.Black    // Text color
-        ),
-        border = BorderStroke(1.dp, Color.Black), // Black border
-        shape = RoundedCornerShape(8.dp), // Optional: Rounded corners
         modifier = modifier.fillMaxWidth(),
-        enabled = enabled
-    ) {
-        Text(text = text)
-    }
+        enabled = enabled,
+        shape = MeshTheme.shapes.medium, // only if the old one wasn't M3's default shape
+    ) { Text(text) }
 }
 
 @Composable
 fun GradientButton(
     text: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    gradientColors: List<Color> = listOf(Color(0xFF4CAF50), Color(0xFF81C784)), // Default gradient colors
-    textColor: Color = Color.White,
-    maxWidth: Dp = 120.dp,
-    onClick: () -> Unit
+    enabled: Boolean = true,
 ) {
-    var isPressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (isPressed) 0.85f else 1f) // Scale down when pressed
-    LaunchedEffect(isPressed) {
-        if (isPressed) {
-            delay(100) // Wait for 100 ms
-            isPressed = false
-        }
-    }
-    Box(
+    Button(
+        onClick = onClick,
         modifier = modifier
-            .scale(scale)
-            .shadow(8.dp, RoundedCornerShape(12.dp)) // Shadow effect
-            .background(
-                brush = Brush.horizontalGradient(gradientColors),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .height(50.dp) // Height of the button
-            .widthIn(min = 120.dp, max = maxWidth) // Width of the button
-            .padding(horizontal = 16.dp)
-            .clickable {
-                isPressed = true
-                onClick()
-            },
-        contentAlignment = Alignment.Center // Center content in the box
+            .heightIn(min = MeshTheme.size.buttonHeight)
+            .widthIn(min = MeshTheme.size.buttonMinWidth),
+        enabled = enabled,
+        shape = MeshTheme.shapes.medium,
     ) {
-        Text(
-            text = text,
-            color = textColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, // Truncate text if it overflows
-        )
+        Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun GradientLongButton(
     text: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    gradientColors: List<Color> = listOf(Color(0xFF4CAF50), Color(0xFF81C784)), // Default gradient colors
-    textColor: Color = Color.White,
-    onClick: () -> Unit
+    enabled: Boolean = true,
 ) {
-    var isPressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (isPressed) 0.85f else 1f) // Scale down when pressed
-    LaunchedEffect(isPressed) {
-        if (isPressed) {
-            delay(100) // Wait for 100 ms
-            isPressed = false
+    Button(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = MeshTheme.size.buttonHeight)
+            .fillMaxWidth(),
+        enabled = enabled,
+        shape = MeshTheme.shapes.medium,
+    ) {
+        Text(text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun CustomButtonSamples() {
+    Surface {
+        Column(
+            modifier = Modifier.padding(MeshTheme.spacing.md),
+            verticalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm)
+        ) {
+            // A short label, and the kind of live value SettingsScreen actually passes.
+            // The long one is the case that used to truncate to "Downloa…" at 200%.
+            GradientButton(text = "Restart", onClick = {})
+            GradientButton(text = "Pixel 7 Pro (Peter)", onClick = {})
+            GradientLongButton(text = "Reset STA/AP Concurrency", onClick = {})
+            TransparentButton(text = "Send File", onClick = {}, enabled = true)
         }
     }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .shadow(8.dp, RoundedCornerShape(12.dp)) // Shadow effect
-            .background(
-                brush = Brush.horizontalGradient(gradientColors),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .height(50.dp) // Height of the button
-            .clickable {
-                isPressed = true
-                onClick()
-            },
-        contentAlignment = Alignment.Center // Center content in the box
-    ) {
-        Text(
-            text = text,
-            color = textColor,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, // Truncate text if it overflows
-        )
-    }
+}
+
+@Preview(showBackground = true, name = "Light")
+@Composable
+private fun CustomButtonLightPreview() {
+    ProjectMeshTheme(appTheme = AppTheme.LIGHT) { CustomButtonSamples() }
+}
+
+@Preview(showBackground = true, name = "Dark")
+@Composable
+private fun CustomButtonDarkPreview() {
+    ProjectMeshTheme(appTheme = AppTheme.DARK) { CustomButtonSamples() }
+}
+
+// The preview that would have caught the bug. These buttons locked a 48dp height around a
+// maxLines = 1 label, so at the 200% font scale Android allows, the label was clipped
+// outright -- a straight SC 1.4.4 failure that no light/dark preview could reveal.
+@Preview(showBackground = true, name = "Large text (200%)", fontScale = 2f)
+@Composable
+private fun CustomButtonLargeTextPreview() {
+    ProjectMeshTheme(appTheme = AppTheme.LIGHT) { CustomButtonSamples() }
 }

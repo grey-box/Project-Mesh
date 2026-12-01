@@ -53,6 +53,7 @@ import java.io.File
 import androidx.compose.material3.HorizontalDivider
 import com.greybox.projectmesh.viewModel.ReceiveScreenModel
 import com.greybox.projectmesh.BuildConfig
+import com.greybox.projectmesh.ui.theme.MeshTheme
 
 @Composable
 fun ReceiveScreen(
@@ -128,12 +129,19 @@ fun HandleIncomingTransfers(
                     context.startActivity(intent)
                 }
                 catch (e: Exception){
-                    Toast.makeText(context, "Error opening file: ${e.message}", Toast.LENGTH_SHORT).show()
+                    // Was "Error opening file: ${e.message}", which showed the user a raw
+                    // exception string in a Toast that vanishes in two seconds and cannot
+                    // be re-read. SC 3.3.1.
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.error_file_open_failed),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
 
             }
             else{
-                Toast.makeText(context, "File cannot be opened", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.error_file_open_unsupported), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -164,12 +172,12 @@ fun HandleIncomingTransfers(
                         if(transfer.status == AppServer.Status.PENDING){
                             Row{
                                 IconButton(onClick = {onAccept(transfer)},
-                                    modifier = Modifier.width(100.dp)) {
+                                    modifier = Modifier.width(MeshTheme.size.buttonMinWidth)) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = "Accept")
                                 }
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
                                 IconButton(onClick = {onDecline(transfer)},
-                                    modifier = Modifier.width(100.dp)) {
+                                    modifier = Modifier.width(MeshTheme.size.buttonMinWidth)) {
                                     Icon(Icons.Default.Cancel, contentDescription = "Decline")
                                 }
                             }
@@ -180,7 +188,7 @@ fun HandleIncomingTransfers(
                     if(transfer.status == AppServer.Status.COMPLETED){
                         Row (
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp) // Space between buttons
+                            horizontalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm) // Space between buttons
                         ){
                             IconButton(onClick = {onDelete(transfer)}) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete")
@@ -233,7 +241,7 @@ private fun saveFileToMediaStore(context: Context, transfer: AppServer.IncomingT
 
     val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
     if (uri == null) {
-        Toast.makeText(context, "Failed to save file", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.error_file_save_failed), Toast.LENGTH_LONG).show()
         return
     }
 
@@ -244,13 +252,13 @@ private fun saveFileToMediaStore(context: Context, transfer: AppServer.IncomingT
             }
         }
         Toast.makeText(context,
-            "File saved to: $fullPath",
+            context.getString(R.string.file_saved_to, fullPath),
             Toast.LENGTH_LONG
         ).show()
     } catch (e: Exception) {
         e.printStackTrace()
         Toast.makeText(context,
-            "Error saving file: ${e.localizedMessage}",
+            context.getString(R.string.error_file_save_failed),
             Toast.LENGTH_LONG
         ).show()
     }
@@ -268,14 +276,14 @@ private fun saveFileToDefaultPath(context: Context, transfer: AppServer.Incoming
 
     // Ensure the directory exists
     if (!directoryFile.exists() && !directoryFile.mkdirs()) {
-        Toast.makeText(context, "Failed to create directory: $folderPath", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.error_folder_create_failed), Toast.LENGTH_LONG).show()
         return
     }
 
     // Check if the file in `transfer` is valid
     val sourceFile = transfer.file
     if (sourceFile == null || !sourceFile.exists()) {
-        Toast.makeText(context, "File not available for download", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.error_file_unavailable), Toast.LENGTH_LONG).show()
         return
     }
 
@@ -283,10 +291,10 @@ private fun saveFileToDefaultPath(context: Context, transfer: AppServer.Incoming
         // Create the target file in the directory
         val targetFile = File(directoryFile, transfer.name ?: "unknown_file")
         sourceFile.copyTo(targetFile, overwrite = true)
-        Toast.makeText(context, "File saved to: ${targetFile.absolutePath}", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.file_saved_to, targetFile.absolutePath), Toast.LENGTH_LONG).show()
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Error saving file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.error_file_save_failed), Toast.LENGTH_LONG).show()
     }
 }
 
@@ -301,7 +309,7 @@ private fun saveFileToContentUri(context: Context, transfer: AppServer.IncomingT
     // Check if the file in `transfer` is valid
     val sourceFile = transfer.file
     if (sourceFile == null || !sourceFile.exists()) {
-        Toast.makeText(context, "File not available for download", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.error_file_unavailable), Toast.LENGTH_LONG).show()
         return
     }
 
@@ -321,12 +329,12 @@ private fun saveFileToContentUri(context: Context, transfer: AppServer.IncomingT
                 }
             }
             // Notify the user of the successful download
-            Toast.makeText(context, "File saved to: " + targetUri.path, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.file_saved_to, targetUri.path), Toast.LENGTH_LONG).show()
         } else {
-            Toast.makeText(context, "Error creating file in the selected directory", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.error_save_folder_failed), Toast.LENGTH_LONG).show()
         }
     } catch (e: Exception) {
         e.printStackTrace()
-        Toast.makeText(context, "Error saving file: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.error_file_save_failed), Toast.LENGTH_LONG).show()
     }
 }

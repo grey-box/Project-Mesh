@@ -7,17 +7,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 import com.greybox.projectmesh.user.UserRepository
+import com.greybox.projectmesh.data.SettingsRepository
 import android.content.SharedPreferences
 import timber.log.Timber
 
 
 data class OnboardingUiState(
-    val username: String
+    val username: String,
+    val isSubmitting: Boolean = false
 )
 
 class OnboardingViewModel(
     private val userRepository: UserRepository,
     private val prefs: SharedPreferences,
+    private val settingsRepository: SettingsRepository,
     private val localIp: String // Use the local IP here
 ) : ViewModel() {
 
@@ -26,6 +29,21 @@ class OnboardingViewModel(
 
     fun onUsernameChange(newUsername: String) {
         _uiState.value = _uiState.value.copy(username = newUsername)
+    }
+
+    // Single entry point for finishing onboarding (Get started or Skip).
+    // isSubmitting is set synchronously so a second tap is ignored.
+    fun completeOnboarding(onComplete: () -> Unit) {
+        if (_uiState.value.isSubmitting) return
+        _uiState.value = _uiState.value.copy(isSubmitting = true)
+        if (_uiState.value.username.isBlank()) {
+            blankUsernameGenerator { generatedName ->
+                onUsernameChange(generatedName)
+                handleFirstTimeSetup(onComplete)
+            }
+        } else {
+            handleFirstTimeSetup(onComplete)
+        }
     }
 
     fun handleFirstTimeSetup(onComplete: () -> Unit) {
@@ -42,8 +60,7 @@ class OnboardingViewModel(
                 name = _uiState.value.username,
                 address = localIp
             )
-            prefs.edit().putString("device_name", _uiState.value.username).apply()
-            prefs.edit().putBoolean("hasRunBefore", true).apply()
+            settingsRepository.setDeviceName(_uiState.value.username)
             onComplete()
         }
     }

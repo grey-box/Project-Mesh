@@ -2,9 +2,11 @@ package com.greybox.projectmesh.messaging.ui.screens
 
 import android.os.Bundle
 import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -18,14 +20,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.greybox.projectmesh.DeviceStatusManager
+import com.greybox.projectmesh.R
 import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.messaging.data.entities.Conversation
 import com.greybox.projectmesh.messaging.repository.ConversationRepository
 import com.greybox.projectmesh.messaging.ui.viewmodels.ChatScreenViewModel
 import com.greybox.projectmesh.testing.TestDeviceService
+import com.greybox.projectmesh.ui.theme.MeshTheme
 import java.net.InetAddress
 import org.kodein.di.compose.localDI
 import org.kodein.di.instance
@@ -56,7 +62,7 @@ fun ConversationChatScreen (
                 //conversationState.value = result
 
                 if (result == null) {
-                    errorMessage.value = "Conversation not found"
+                    errorMessage.value = context.getString(R.string.error_conversation_load_failed)
                     isLoading.value = false
                     /*
                     Timber.tag("ConversationChatScreen").e("Conversation not found:
@@ -75,7 +81,7 @@ fun ConversationChatScreen (
                 }
             } catch (e: Exception) {
                 Timber.tag("ConversationChatScreen").e(e, "Error loading conversation")
-                errorMessage.value = e.message
+                errorMessage.value = context.getString(R.string.error_conversation_generic)
                 isLoading.value = false
                 /*
                 Toast.makeText(
@@ -100,8 +106,27 @@ fun ConversationChatScreen (
     //show error if loading failed
     if (errorMessage.value != null) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Error: ${errorMessage.value}")
+            // This state had no padding at all, so a long error string ran into both
+            // screen edges. The gutter and the gap between the message and the button
+            // both come from the spacing scale rather than from literals.
+            Column(
+                modifier = Modifier.padding(MeshTheme.spacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(MeshTheme.spacing.md)
+            ) {
+                // Was "Error: ${errorMessage.value}", which put a raw Java exception
+                // message on screen — "java.net.SocketTimeoutException: failed to connect
+                // to /192.168.49.1 (port 9614) after 10000ms". That is a log line, not a
+                // sentence. It gives a non-technical user nothing to act on, and for
+                // someone with a reading or cognitive disability it is simply an
+                // unreadable wall. SC 3.3.1. The exception is already captured by the
+                // Timber call in the catch block, which is where it belongs.
+                Text(
+                    text = errorMessage.value ?: "",
+                    style = MeshTheme.typography.bodyLarge,
+                    color = MeshTheme.colors.error,
+                    textAlign = TextAlign.Center
+                )
                 Button(onClick = onBackClick) {
                     Text("Go Back")
                 }
@@ -113,7 +138,7 @@ fun ConversationChatScreen (
     //get the conversation from state
     val conversation = conversationState.value
     if (conversation == null) {
-        Toast.makeText(context, "Conversation not found", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.error_conversation_load_failed), Toast.LENGTH_SHORT).show()
         onBackClick()
         return
     }
@@ -172,7 +197,7 @@ fun ConversationChatScreen (
             // Disable ping for offline users
             Toast.makeText(
                 context,
-                "Cannot ping offline users",
+                context.getString(R.string.error_offline_user),
                 Toast.LENGTH_SHORT
             ).show()
         },

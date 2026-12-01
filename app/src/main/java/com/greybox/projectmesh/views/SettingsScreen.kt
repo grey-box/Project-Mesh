@@ -31,6 +31,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 
 import androidx.compose.runtime.getValue
@@ -44,10 +45,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -58,7 +58,10 @@ import com.greybox.projectmesh.ui.theme.GradientButton
 import com.greybox.projectmesh.ui.theme.GradientLongButton
 import com.greybox.projectmesh.viewModel.SettingsScreenViewModel
 import org.kodein.di.compose.localDI
-
+import androidx.compose.foundation.layout.sizeIn
+import com.greybox.projectmesh.ui.theme.MeshTheme
+import com.greybox.projectmesh.ui.theme.ProjectMeshTheme
+import com.greybox.projectmesh.ui.theme.TextSizeOption
 
 
 @Composable
@@ -70,6 +73,7 @@ fun SettingsScreen(
             vmFactory = { di, savedStateHandle -> SettingsScreenViewModel(di, savedStateHandle)},
             defaultArgs = null,
         )),
+    onOpenHowMeshWorks: () -> Unit = {},
 ) {
 
     val context = LocalContext.current
@@ -86,14 +90,14 @@ fun SettingsScreen(
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
     {
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(MeshTheme.spacing.xl))
         // Title "Settings"
         Text(
             text = stringResource(id = R.string.settings),
-            style = TextStyle(fontSize = 24.sp, fontWeight = FontWeight.Bold),
+            style = MeshTheme.typography.headlineSmall,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )
-        Column(modifier = Modifier.padding(36.dp)) {
+        Column(modifier = Modifier.padding(MeshTheme.spacing.xl)) {
             // General Setting Section (Language, Theme)
             SectionHeader(title = R.string.general)
             SettingItem(
@@ -115,6 +119,15 @@ fun SettingsScreen(
                         onThemeSelected = {
                             viewModel.setTheme(it)
                         }
+                    )
+                }
+            )
+            SettingItem(
+                label = stringResource(id = R.string.text_size),
+                trailingContent = {
+                    TextSizeSetting(
+                        current = ui.textSize,
+                        onSelected = { viewModel.setTextSize(it) }
                     )
                 }
             )
@@ -149,22 +162,28 @@ fun SettingsScreen(
             SectionHeader(title = R.string.receive)
             SettingItem(label = stringResource(id = R.string.auto_finish),
                 trailingContent = {
-                    Box(modifier = Modifier.width(130.dp).height(70.dp))
-                    {
-                        Switch(
-                            checked = ui.autoFinish,
-                            onCheckedChange = { 
-                                viewModel.setAutoFinish(it)
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                uncheckedThumbColor = Color.White,
-                                checkedTrackColor = Color(0xFF4CAF50),
-                                uncheckedTrackColor = Color.LightGray,
-                            ),
-                            modifier = Modifier.scale(1.3f).align(Alignment.Center)
+//                    Box(modifier = Modifier.width(130.dp).height(70.dp))
+//                    {
+//                        Switch(
+//                            checked = ui.autoFinish,
+//                            onCheckedChange = {
+//                                viewModel.setAutoFinish(it)
+//                            },
+//                            colors = SwitchDefaults.colors(),
+//                            modifier = Modifier.scale(1.3f).align(Alignment.Center)
+//                        )
+//                    }
+                    Switch(
+                        checked = ui.autoFinish,
+                        onCheckedChange = {
+                            viewModel.setAutoFinish(it)
+                        },
+                        colors = SwitchDefaults.colors(),
+                        modifier = Modifier.sizeIn(
+                            minWidth = MeshTheme.size.touchTargetMin,
+                            minHeight = MeshTheme.size.touchTargetMin
                         )
-                    }
+                    )
                 }
             )
             val directoryLauncher = rememberLauncherForActivityResult(
@@ -176,11 +195,12 @@ fun SettingsScreen(
                         uri,
                         Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
                     )
-                    Toast.makeText(context, "Directory selected: $uri", Toast.LENGTH_LONG).show()
+                    // Show the readable folder name, not the raw content:// URI
+                    val selectedFolderName = Uri.decode(uri.toString()).split(":").lastOrNull() ?: ""
+                    Toast.makeText(context, context.getString(R.string.save_folder_selected, selectedFolderName), Toast.LENGTH_LONG).show()
                     viewModel.setSaveToFolder(uri.toString())
-                } else {
-                    Toast.makeText(context, "No directory selected", Toast.LENGTH_LONG).show()
                 }
+                // Picker cancelled: keep the current folder, no message
             }
             val folderNameToShow = if (ui.saveToFolder.startsWith("content://")) {
                 // Decode Uri and extract the folder name for content URIs
@@ -193,6 +213,17 @@ fun SettingsScreen(
                 trailingContent = {
                     GradientButton(text = folderNameToShow,
                         onClick = { directoryLauncher.launch(null) }
+                    )
+                }
+            )
+            // Help Section (User Education)
+            SectionHeader(title = R.string.help)
+            SettingItem(
+                label = stringResource(id = R.string.how_mesh_works_title),
+                trailingContent = {
+                    GradientButton(
+                        text = stringResource(id = R.string.open),
+                        onClick = onOpenHowMeshWorks
                     )
                 }
             )
@@ -215,18 +246,24 @@ fun SettingsScreen(
 }
 @Composable
 fun SectionHeader(title: Int) {
-    Spacer(modifier = Modifier.height(20.dp))
+    Spacer(modifier = Modifier.height(MeshTheme.spacing.lg))
     Text(
         text = stringResource(id = title),
-        style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        style = MeshTheme.typography.titleLarge,
+        // These were headings in appearance only — bold and larger, but structurally just
+        // text. TalkBack's "navigate by heading" gesture had nothing to land on anywhere
+        // in the app, so the only way through this long settings list was to swipe past
+        // every single control in order. Declaring the heading is what makes the visual
+        // hierarchy a real one. SC 1.3.1 (Info and Relationships).
+        modifier = Modifier.semantics { heading() }
     )
-    HorizontalDivider(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(0.dp, 10.dp),
-        thickness = 2.dp,
-        color = Color.Red
-    )
+//    HorizontalDivider(
+//        modifier = Modifier
+//            .fillMaxWidth()
+//            .padding(0.dp, 10.dp),
+//        thickness = 2.dp,
+//        color = Color.Red
+//    )
 }
 
 @Composable
@@ -234,11 +271,17 @@ fun SettingItem(label: String, trailingContent: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 16.dp),
+            .padding(vertical = MeshTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, style = TextStyle(fontSize = 18.sp))
-        Spacer(modifier = Modifier.weight(1f))
+        // weight(1f) lets a long label wrap instead of pushing the control off
+        Text(
+            text = label,
+            style = MeshTheme.typography.bodyLarge,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = MeshTheme.spacing.sm)
+        )
         trailingContent()
     }
 }
@@ -269,6 +312,32 @@ fun LanguageSetting(
                     onClick = {
                         onLanguageSelected(item.first)
                         langExpanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun TextSizeSetting(
+    current: TextSizeOption,
+    onSelected: (TextSizeOption) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        GradientButton(text = stringResource(current.labelRes), onClick = { expanded = true })
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            properties = PopupProperties(true)
+        ) {
+            TextSizeOption.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.labelRes)) },
+                    onClick = {
+                        onSelected(option)
+                        expanded = false
                     }
                 )
             }
@@ -317,9 +386,9 @@ fun ChangeDeviceNameDialog(
         ) {
             Column(
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(MeshTheme.spacing.md)
                     .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(MeshTheme.spacing.md)
             ) {
                 Text("Enter New Device Name", style = MaterialTheme.typography.titleMedium)
                 var inputText by remember { mutableStateOf("") }
