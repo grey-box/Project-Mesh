@@ -15,17 +15,17 @@ interface MessageDao {
     @Query("SELECT * FROM message")
     fun getAllFlow(): Flow<List<Message>>
 
-    @Query("SELECT * FROM message WHERE chat = :chat ORDER BY dateReceived ASC")
+    @Query("SELECT * FROM message WHERE chat = :chat ORDER BY dateReceived ASC, id ASC")
     fun getChatMessagesFlow(chat: String): Flow<List<Message>>
 
     @Query("DELETE FROM message")
     fun clearTable()
 
-    @Query("SELECT * FROM message WHERE chat IN (:chatNames) ORDER BY dateReceived ASC")
+    @Query("SELECT * FROM message WHERE chat IN (:chatNames) ORDER BY dateReceived ASC, id ASC")
     fun getChatMessagesFlowMultipleNames(chatNames: List<String>): Flow<List<Message>>
 
     //Synchronously Query to get messages immediately
-    @Query("SELECT * FROM message WHERE chat = :chat ORDER BY dateReceived ASC")
+    @Query("SELECT * FROM message WHERE chat = :chat ORDER BY dateReceived ASC, id ASC")
     fun getChatMessagesSync(chat: String): List<Message>
 
     @Insert
