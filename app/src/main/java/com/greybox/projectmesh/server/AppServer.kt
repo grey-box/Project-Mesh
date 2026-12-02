@@ -499,12 +499,16 @@ class AppServer(
             val deserialzedJSON = json.decodeFromString<Message>(jsonPayload)
 
             val chatMessage = deserialzedJSON.content ?: null
-            val time = deserialzedJSON.dateReceived ?: System.currentTimeMillis()
+            // The payload's dateReceived is the SENDER's clock at send time. Sorting by it
+            // mixes two clocks in one column, so store this phone's arrival time instead.
+            val sentTime = deserialzedJSON.dateReceived
+            val time = System.currentTimeMillis()
             val senderIpStr = deserialzedJSON.sender ?: null
 
-            Timber.tag("AppServer").d("Received chat message: '$chatMessage' from $senderIpStr at" +
-                    " " +
-                    "$time")
+            Timber.tag("AppServer").d(
+                "Received chat message: '$chatMessage' from $senderIpStr " +
+                    "sent=$sentTime received=$time skewMs=${time - sentTime}",
+            )
 //            val chatMessage = session.parameters["chatMessage"]?.firstOrNull()
 //            val timeParam = session.parameters["time"]?.firstOrNull()
 //            val time = timeParam?.toLongOrNull() ?: System.currentTimeMillis()
