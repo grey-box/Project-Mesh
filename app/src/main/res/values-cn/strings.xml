@@ -57,5 +57,8 @@
     <string name="chat">聊天</string>
     <string name="server_restart_complete">服务器重启完成</string>
     <string name="concurrency_reset">已重置 STA/AP 并发状态 -&gt; 未知</string>
+    <string name="chat_peer_offline_hint">对方设备回到范围内后，您可以再次发送消息。</string>
+    <string name="chat_undelivered_one">未送达：“%1$s”。该消息仅保存在本手机上。请在对方设备回到范围内后重新发送。</string>
+    <string name="chat_undelivered_many">%1$d 条消息未送达。这些消息仅保存在本手机上。请在对方设备回到范围内后重新发送。</string>
 
 </resources>
