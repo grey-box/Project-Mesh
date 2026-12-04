@@ -219,6 +219,7 @@ fun ChatScreen(
                     // below was already corrected for this exact reason — see its
                     // comment — and this control was missed in the same pass.
                     modifier = Modifier.size(MeshTheme.size.touchTargetMin),
+                    enabled = deviceStatus, // nothing can be sent while the peer is offline
                     onClick = { pickFileLauncher.launch("*/*") }
                 ) {
                     Icon(
