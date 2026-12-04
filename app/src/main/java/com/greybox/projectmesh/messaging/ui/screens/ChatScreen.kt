@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -410,12 +412,27 @@ fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
     //track if messages are showing:
     val hasMessages = uiState.allChatMessages.isNotEmpty()
 
-    LaunchedEffect(uiState.allChatMessages.size) {
-        Timber.tag("ChatScreen").d("DisplayAllMessages with ${uiState.allChatMessages.size} %s",
-                "messages")
+    val listState = rememberLazyListState()
+    val messageCount = uiState.allChatMessages.size
+    var openedAtNewest by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(messageCount) {
+        if (messageCount == 0) return@LaunchedEffect
+        val lastIndex = messageCount - 1
+        val newestIsMine = uiState.allChatMessages[lastIndex].sender == "Me"
+        when {
+            // First load: jump, do not animate through the whole history.
+            !openedAtNewest -> {
+                listState.scrollToItem(lastIndex)
+                openedAtNewest = true
+            }
+            // My own message, or I was already reading the newest: follow it.
+            newestIsMine || listState.isNearEnd() -> listState.animateScrollToItem(lastIndex)
+            // Otherwise I am reading history. Leave the list alone.
+        }
     }
 
-    LazyColumn{
+    LazyColumn(state = listState) {
         if (!hasMessages){
             item {
                 Column(
@@ -486,6 +503,12 @@ fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
             }
         }
     }
+}
+
+// True when the last row, or the one before it, is on screen.
+private fun LazyListState.isNearEnd(): Boolean {
+    val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return true
+    return lastVisible >= layoutInfo.totalItemsCount - 2
 }
 
 @OptIn(ExperimentalFoundationApi::class) // combinedClickable
