@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -472,8 +473,20 @@ fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
         }
     }
 
+    // A list that gets shorter (keyboard, a taller input, a banner) keeps its top row
+    // and loses rows off the bottom, which hides the newest message. Go back to it.
+    LaunchedEffect(listState) {
+        var previousHeight = 0
+        snapshotFlow { listState.layoutInfo.viewportSize.height }.collect { height ->
+            val shrank = height < previousHeight
+            previousHeight = height
+            val lastIndex = listState.layoutInfo.totalItemsCount - 1
+            if (shrank && lastIndex >= 0) listState.animateScrollToItem(lastIndex)
+        }
+    }
+
     LazyColumn(state = listState) {
-        if (!hasMessages){
+        if (!hasMessages) {
             item {
                 Column(
                     modifier = Modifier
