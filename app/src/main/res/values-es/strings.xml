@@ -59,4 +59,6 @@
 
     <string name="server_restart_complete">Reinicio del servidor completado</string>
     <string name="chat_peer_offline_hint">Se podrán enviar mensajes de nuevo cuando el otro dispositivo vuelva a estar al alcance.</string>
+    <string name="chat_undelivered_one">No entregado: «%1$s». Solo está guardado en este teléfono. Se puede volver a enviar cuando el otro dispositivo esté al alcance.</string>
+    <string name="chat_undelivered_many">%1$d mensajes no se entregaron. Solo están guardados en este teléfono. Se pueden volver a enviar cuando el otro dispositivo esté al alcance.</string>
 </resources>

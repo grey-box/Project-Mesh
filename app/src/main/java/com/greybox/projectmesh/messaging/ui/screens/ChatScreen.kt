@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.SignalWifiOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -41,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -276,49 +278,86 @@ fun ChatScreen(
 
             // Show device status indicator
             if (!deviceStatus) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(MeshTheme.spacing.sm)
-                        // A live region: this banner appears mid-conversation when the
-                        // other device drops off the mesh, and nothing about that is
-                        // announced otherwise. A sighted user sees a red card appear; a
-                        // screen reader user kept typing into a chat that could no longer
-                        // send. Polite, not Assertive, so it waits for a pause rather
-                        // than cutting across whatever is being read. SC 4.1.3.
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                    colors = CardDefaults.cardColors(
-                        containerColor = MeshTheme.colors.errorContainer,
-                        // onErrorContainer, not error: `error` is the colour for content on
-                        // a neutral surface, and on errorContainer it is the washed-out
-                        // pairing the on* rule exists to stop.
-                        contentColor = MeshTheme.colors.onErrorContainer
-                    )
-                ){
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(MeshTheme.spacing.md),
-                        verticalAlignment = Alignment.CenterVertically
-                    ){
-                        Icon(
-                            imageVector = Icons.Default.SignalWifiOff,
-                            contentDescription = null,
-                            tint = MeshTheme.colors.onErrorContainer
+                ChatErrorBanner(
+                    icon = Icons.Default.SignalWifiOff,
+                    text = "User is offline. Messages cannot be sent.",
+                )
+            }
+
+            if (uiState.undelivered.isNotEmpty()) {
+                val count = uiState.undelivered.size
+                ChatErrorBanner(
+                    icon = Icons.Default.ErrorOutline,
+                    text = if (count == 1) {
+                        stringResource(
+                            R.string.chat_undelivered_one,
+                            undeliveredPreview(uiState.undelivered.last()),
                         )
-                        Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
-                        Text(
-                            text = "User is offline. Messages cannot be sent.",
-                            color = MeshTheme.colors.onErrorContainer
-                        )
-                    }
-                }
+                    } else {
+                        stringResource(R.string.chat_undelivered_many, count)
+                    },
+                )
             }
 
             DisplayAllMessages(uiState, onClickButton)
         }
     }
 }
+
+@Composable
+private fun ChatErrorBanner(
+    icon: ImageVector,
+    text: String,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(MeshTheme.spacing.sm)
+            // A live region: these banners appear mid-conversation (the other device
+            // drops off the mesh, a send fails) and nothing else announces them. A
+            // sighted user sees a red card appear; a screen reader user would keep
+            // typing into a chat that cannot send, or never learn a message failed.
+            // Polite, not Assertive, so it waits for a pause rather than cutting
+            // across whatever is being read. SC 4.1.3.
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        colors = CardDefaults.cardColors(
+            containerColor = MeshTheme.colors.errorContainer,
+            // onErrorContainer, not error: `error` is the colour for content on
+            // a neutral surface, and on errorContainer it is the washed-out
+            // pairing the on* rule exists to stop.
+            contentColor = MeshTheme.colors.onErrorContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(MeshTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MeshTheme.colors.onErrorContainer,
+            )
+            Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
+            Text(
+                text = text,
+                color = MeshTheme.colors.onErrorContainer,
+            )
+        }
+    }
+}
+
+// Cut by code point, not by Char, so an emoji at the cut is not split in half.
+internal fun undeliveredPreview(
+    text: String,
+    maxCodePoints: Int = 40,
+): String =
+    if (text.codePointCount(0, text.length) <= maxCodePoints) {
+        text
+    } else {
+        text.substring(0, text.offsetByCodePoints(0, maxCodePoints)) + "…"
+    }
 
 @Composable
 fun UserStatusBar(

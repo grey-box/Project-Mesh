@@ -255,6 +255,9 @@ class ChatScreenViewModel(
         message: String,
         file: URI?
     ) {//add file field here
+        // Cleared on the send, not on the next success: sends overlap, so the next
+        // success can belong to a different message than the failure being reported.
+        _uiState.update { it.copy(undelivered = emptyList()) }
         val ipAddress = virtualAddress.hostAddress
         val sendTime: Long = System.currentTimeMillis()
 
@@ -310,7 +313,10 @@ class ChatScreenViewModel(
                     if (!delivered) {
                         Timber.tag("ChatDebug").d("Message delivery failed")
                         _uiState.update { prev ->
-                            prev.copy(offlineWarning = "Message delivery failed. Device may be offline.")
+                            prev.copy(
+                                offlineWarning = "Message delivery failed. Device may be offline.",
+                                undelivered = prev.undelivered + message,
+                            )
                         }
                         // Force device status verification
                         DeviceStatusManager.verifyDeviceStatus(ipAddress)
@@ -327,7 +333,8 @@ class ChatScreenViewModel(
                         // this one was the odd one out. SC 3.3.1.
                         prev.copy(
                             offlineWarning = "Message could not be sent. It is saved and " +
-                                    "will be delivered when the device is back in range."
+                                    "will be delivered when the device is back in range.",
+                            undelivered = prev.undelivered + message,
                         )
                     }
                 }
@@ -335,7 +342,10 @@ class ChatScreenViewModel(
                 Timber.tag("ChatScreenViewModel").d("Device $ipAddress appears to be offline, " +
                         "message saved locally only")
                 _uiState.update { prev ->
-                    prev.copy(offlineWarning = "Device appears to be offline. Message saved locally only.")
+                    prev.copy(
+                        offlineWarning = "Device appears to be offline. Message saved locally only.",
+                        undelivered = prev.undelivered + message,
+                    )
                 }
             }
         }

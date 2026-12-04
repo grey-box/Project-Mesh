@@ -68,4 +68,6 @@
     <string name="concurrency_reset">État de concurrence STA/AP réinitialisé -&gt; Inconnu</string>
     <string name="logs_copied">Journaux copiés !</string>
     <string name="chat_peer_offline_hint">Vous pourrez de nouveau envoyer des messages lorsque l’autre appareil sera à portée.</string>
+    <string name="chat_undelivered_one">Non remis : « %1$s ». Il est enregistré sur ce téléphone seulement. Renvoyez-le lorsque l’autre appareil sera à portée.</string>
+    <string name="chat_undelivered_many">%1$d messages n’ont pas été remis. Ils sont enregistrés sur ce téléphone seulement. Renvoyez-les lorsque l’autre appareil sera à portée.</string>
 </resources>

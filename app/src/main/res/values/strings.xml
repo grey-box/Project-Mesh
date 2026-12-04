@@ -93,6 +93,13 @@
     <string name="message_options">Open message options</string>
     <!-- Empty chat, peer offline. Nothing resends messages, so do not promise delivery. -->
     <string name="chat_peer_offline_hint">You can send messages again when the other device is back in range.</string>
+    <!--
+      Banner for sends that failed. Nothing resends them, so say where the message is
+      and what the user has to do. %1$s is the start of the newest undelivered message.
+      _many is only used for 2 or more, so it needs no plurals resource.
+    -->
+    <string name="chat_undelivered_one">Not delivered: \"%1$s\". It is saved on this phone only. Send it again when the other device is back in range.</string>
+    <string name="chat_undelivered_many">%1$d messages were not delivered. They are saved on this phone only. Send them again when the other device is back in range.</string>
 
     <!--
       User-facing error copy.
