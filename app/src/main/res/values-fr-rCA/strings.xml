@@ -67,4 +67,5 @@
     <string name="reset">Réinitialiser</string>
     <string name="concurrency_reset">État de concurrence STA/AP réinitialisé -&gt; Inconnu</string>
     <string name="logs_copied">Journaux copiés !</string>
+    <string name="chat_peer_offline_hint">Vous pourrez de nouveau envoyer des messages lorsque l’autre appareil sera à portée.</string>
 </resources>

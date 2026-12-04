@@ -448,7 +448,7 @@ fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
                     )
                     if (uiState.offlineWarning != null) {
                         Text(
-                            text = "You're currently offline. Any messages you send will be delivered when connection is restored.",
+                            text = stringResource(R.string.chat_peer_offline_hint),
                             modifier = Modifier.padding(horizontal = MeshTheme.spacing.md),
                             style = MeshTheme.typography.bodyMedium,
                             color = MeshTheme.colors.error

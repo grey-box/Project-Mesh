@@ -58,4 +58,5 @@
     <string name="concurrency_reset">Estado de concurrencia STA/AP restablecido -&gt; Desconocido</string>
 
     <string name="server_restart_complete">Reinicio del servidor completado</string>
+    <string name="chat_peer_offline_hint">Se podrán enviar mensajes de nuevo cuando el otro dispositivo vuelva a estar al alcance.</string>
 </resources>
