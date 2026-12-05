@@ -2,6 +2,7 @@ package com.greybox.projectmesh
 
 import android.util.Log
 import com.greybox.projectmesh.server.AppServer
+import com.greybox.projectmesh.testing.TestDeviceService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,8 +21,16 @@ import java.net.InetAddress
  */
 
 object DeviceStatusManager {
-    //private mutable state flow that stores device IP address to online status mapping
-    private val _deviceStatusMap = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    // Nothing on the network ever reports these, and a restart with stored messages
+    // skips GlobalApp's test seed, so their status has to exist from the start.
+    private val fixedStatuses =
+        mapOf(
+            TestDeviceService.TEST_DEVICE_IP to true,
+            TestDeviceService.TEST_DEVICE_IP_OFFLINE to false,
+        )
+
+    // private mutable state flow that stores device IP address to online status mapping
+    private val _deviceStatusMap = MutableStateFlow<Map<String, Boolean>>(fixedStatuses)
 
     //public read only state flow for detection
     val deviceStatusMap: StateFlow<Map<String, Boolean>> = _deviceStatusMap.asStateFlow()
@@ -41,12 +50,6 @@ object DeviceStatusManager {
     //track consecutive failures
     private val failureCountMap = mutableMapOf<String, Int>()
 
-    //special test device addresses that should be handled differently
-    private val specialDevices = setOf(
-        "192.168.0.99",  // Online test device
-        "192.168.0.98"   // Offline test device
-    )
-
     //initialize the device status manager with necessary dependencies
     fun initialize(server: AppServer) {
         appServer = server
@@ -56,24 +59,7 @@ object DeviceStatusManager {
     }
 
     fun updateDeviceStatus(ipAddress: String, isOnline: Boolean, verified: Boolean = false) {
-        //if this is a special device, handle according to its predefined status
-        if (ipAddress == "192.168.0.99") { // Online test device
-            _deviceStatusMap.update { current ->
-                val mutable = current.toMutableMap()
-                mutable[ipAddress] = true
-                mutable
-            }
-            Log.d("DeviceStatusManager", "Updated test device status for $ipAddress: online")
-            return
-        } else if (ipAddress == "192.168.0.98") { // Offline test device
-            _deviceStatusMap.update { current ->
-                val mutable = current.toMutableMap()
-                mutable[ipAddress] = false
-                mutable
-            }
-            Log.d("DeviceStatusManager", "Updated test device status for $ipAddress: offline")
-            return
-        }
+        if (ipAddress in fixedStatuses) return
 
         //for normal devices, if the update is verified (from a trusted component), update immediately
         if (verified) {
@@ -124,7 +110,7 @@ object DeviceStatusManager {
     //verify if a device is actually online by attempting to connect
     fun verifyDeviceStatus(ipAddress: String) {
         // Skip verification for special test devices
-        if (ipAddress in specialDevices) {
+        if (ipAddress in fixedStatuses) {
             return
         }
 
@@ -249,7 +235,7 @@ object DeviceStatusManager {
         Log.d("DeviceStatusManager", "Network layer reported disconnect for $ipAddress, immediately updating status")
 
         // Skip for special test devices
-        if (ipAddress in specialDevices) {
+        if (ipAddress in fixedStatuses) {
             return
         }
 
@@ -296,7 +282,7 @@ object DeviceStatusManager {
     //clear all device statuses
     //use when restarting app or when network changes alot
     fun clearAllStatuses() {
-        _deviceStatusMap.value = emptyMap()
+        _deviceStatusMap.value = fixedStatuses
         lastCheckedTimes.clear()
         Log.d("DeviceStatusManager", "Cleared all device statuses")
     }
@@ -308,7 +294,7 @@ object DeviceStatusManager {
                 // Check all devices marked as online
                 _deviceStatusMap.value.filter { it.value }.keys.forEach { ipAddress ->
                     // Skip special devices
-                    if (ipAddress !in specialDevices) {
+                    if (ipAddress !in fixedStatuses) {
                         verifyDeviceStatus(ipAddress)
                     }
                 }

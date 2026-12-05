@@ -26,10 +26,9 @@ class FakeSettingsRepository(
     initialSaveToFolder: String = "",
     initialHasRunBefore: Boolean = false,
     initialConcurrencyKnown: Boolean = false,
-    initialConcurrencySupported: Boolean = false,
+    initialConcurrencySupported: Boolean = true,
     override var localUuid: String? = "local-user",
 ) : SettingsRepository {
-
     private val _theme = MutableStateFlow(initialTheme)
     override val theme: StateFlow<AppTheme> = _theme.asStateFlow()
 

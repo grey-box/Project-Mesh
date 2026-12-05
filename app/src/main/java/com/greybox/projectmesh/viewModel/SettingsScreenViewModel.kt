@@ -44,10 +44,11 @@ class SettingsScreenViewModel(
     private val appServer: AppServer by instance()
     private val userRepository: UserRepository by instance()
 
-    /** combine() takes ≤5 flows; carrier groups the five mirrored repo fields. */
+    /** combine() takes ≤5 flows, so textSize is chained on; carrier groups the six mirrored repo fields. */
     private data class FormSettings(
         val theme: AppTheme, val languageCode: String, val deviceName: String,
         val autoFinish: Boolean, val saveToFolder: String,
+        val textSize: TextSizeOption,
     )
 
     init {
@@ -59,14 +60,10 @@ class SettingsScreenViewModel(
             settings.theme, settings.languageCode, settings.deviceName,
             settings.autoFinish, settings.saveToFolder,
         ) { theme, lang, name, autoFinish, folder ->
-            FormSettings(theme, lang, name, autoFinish, folder)
-        }.onEach { s -> setState { withFormSettings(s) } }
-            .launchIn(viewModelScope)
-
-        // Mirrored separately: the combine above is at its five-flow limit
-        setState { copy(textSize = settings.textSize.value) }
-        settings.textSize
-            .onEach { size -> setState { copy(textSize = size) } }
+            // textSize is a placeholder; the chained combine supplies the flow's value
+            FormSettings(theme, lang, name, autoFinish, folder, settings.textSize.value)
+        }.combine(settings.textSize) { s, size -> s.copy(textSize = size) }
+            .onEach { s -> setState { withFormSettings(s) } }
             .launchIn(viewModelScope)
     }
 
@@ -77,6 +74,7 @@ class SettingsScreenViewModel(
         deviceName = settings.deviceName.value,
         autoFinish = settings.autoFinish.value,
         saveToFolder = settings.saveToFolder.value,
+        textSize = settings.textSize.value,
     )
 
     /** The ONE carrier→state mapping, shared by seed and mirror. Repo-owned fields
@@ -84,6 +82,7 @@ class SettingsScreenViewModel(
     private fun SettingsUiState.withFormSettings(s: FormSettings) = copy(
         theme = s.theme, languageCode = s.languageCode, deviceName = s.deviceName,
         autoFinish = s.autoFinish, saveToFolder = s.saveToFolder,
+        textSize = s.textSize,
     )
     // --- simple pass-throughs to the repository (single writer) ---
     fun setTheme(theme: AppTheme) = settings.setTheme(theme)
