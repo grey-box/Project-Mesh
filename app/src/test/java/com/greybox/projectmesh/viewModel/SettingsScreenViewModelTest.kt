@@ -3,13 +3,25 @@ package com.greybox.projectmesh.viewModel
 import androidx.lifecycle.SavedStateHandle
 import com.greybox.projectmesh.R
 import com.greybox.projectmesh.data.SettingsRepository
+import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testutil.FakeSettingsRepository
 import com.greybox.projectmesh.testutil.MainDispatcherRule
 import com.greybox.projectmesh.ui.theme.AppTheme
 import com.greybox.projectmesh.ui.theme.TextSizeOption
+import com.greybox.projectmesh.user.UserEntity
+import com.greybox.projectmesh.user.UserRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
@@ -20,11 +32,14 @@ import org.junit.Test
 import org.kodein.di.DI
 import org.kodein.di.bind
 import org.kodein.di.singleton
+import java.io.IOException
+import java.net.InetAddress
 
 /**
- * Only [SettingsRepository] is bound. Kodein resolves `by instance()` lazily,
- * so the unbound AppServer and UserRepository are never asked for by the
- * paths these tests take.
+ * Each test binds only what its path touches: Kodein resolves `by instance()`
+ * lazily, so an unbound AppServer or UserRepository is never asked for.
+ * restartServer and the setDeviceName broadcast run on Dispatchers.IO, which
+ * the test dispatcher cannot drive, so those tests wait in real time.
  *
  * The seed, mirror and emission tests compare the whole [SettingsUiState] in
  * one assertion, so a field dropped from the seed or the mirror cannot hide
@@ -35,9 +50,30 @@ class SettingsScreenViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private fun buildVm(fake: FakeSettingsRepository = FakeSettingsRepository()): SettingsScreenViewModel {
-        val di = DI { bind<SettingsRepository>() with singleton { fake } }
+    private fun buildVm(
+        fake: FakeSettingsRepository = FakeSettingsRepository(),
+        appServer: AppServer? = null,
+        userRepository: UserRepository? = null,
+    ): SettingsScreenViewModel {
+        val di =
+            DI {
+                bind<SettingsRepository>() with singleton { fake }
+                if (appServer != null) bind<AppServer>() with singleton { appServer }
+                if (userRepository != null) bind<UserRepository>() with singleton { userRepository }
+            }
         return SettingsScreenViewModel(di, SavedStateHandle())
+    }
+
+    private fun appServerAt(localAddress: String): AppServer {
+        val appServer = mockk<AppServer>(relaxed = true)
+        every { appServer.localVirtualAddr } returns InetAddress.getByName(localAddress)
+        return appServer
+    }
+
+    private fun userRepositoryWith(vararg connected: UserEntity): UserRepository {
+        val userRepository = mockk<UserRepository>(relaxed = true)
+        coEvery { userRepository.getAllConnectedUsers() } returns connected.toList()
+        return userRepository
     }
 
     @Test
@@ -232,5 +268,65 @@ class SettingsScreenViewModelTest {
         buildVm(fake).setDeviceName("Pixel-QA")
 
         assertEquals("Pixel-QA", fake.deviceName.value)
+    }
+
+    @Test
+    fun `restartServer restarts the server once then raises the completion message`() {
+        val appServer = mockk<AppServer>(relaxed = true)
+        val vm = buildVm(appServer = appServer)
+
+        vm.restartServer()
+
+        val message = runBlocking { withTimeout(2_000) { vm.state.first { it.userMessage != null }.userMessage } }
+        assertEquals(R.string.server_restart_complete, message?.textRes)
+        verify(exactly = 1) { appServer.restart() }
+    }
+
+    @Test
+    fun `setDeviceName stores the local user with the new name and the server address`() {
+        val userRepository = userRepositoryWith()
+        val vm = buildVm(appServer = appServerAt("10.0.0.1"), userRepository = userRepository)
+
+        vm.setDeviceName("Pixel-QA")
+
+        coVerify(timeout = 2_000) { userRepository.insertOrUpdateUser("local-user", "Pixel-QA", "10.0.0.1") }
+    }
+
+    @Test
+    fun `setDeviceName pushes user info once to each connected user that has an address`() {
+        val appServer = appServerAt("10.0.0.1")
+        val userRepository =
+            userRepositoryWith(
+                UserEntity(uuid = "u2", name = "Two", address = "10.0.0.2"),
+                UserEntity(uuid = "u3", name = "No address", address = null),
+                UserEntity(uuid = "u4", name = "Four", address = "10.0.0.4"),
+            )
+        val vm = buildVm(appServer = appServer, userRepository = userRepository)
+
+        vm.setDeviceName("Pixel-QA")
+
+        verify(timeout = 2_000, exactly = 1) { appServer.pushUserInfoTo(InetAddress.getByName("10.0.0.2"), any()) }
+        verify(timeout = 2_000, exactly = 1) { appServer.pushUserInfoTo(InetAddress.getByName("10.0.0.4"), any()) }
+        verify(exactly = 2) { appServer.pushUserInfoTo(any(), any()) }
+        coVerifyOrder {
+            userRepository.insertOrUpdateUser(any(), any(), any())
+            appServer.pushUserInfoTo(any(), any())
+        }
+    }
+
+    @Test
+    fun `a peer whose push fails does not stop the pushes to later peers`() {
+        val appServer = appServerAt("10.0.0.1")
+        every { appServer.pushUserInfoTo(InetAddress.getByName("10.0.0.2"), any()) } throws IOException("unreachable")
+        val userRepository =
+            userRepositoryWith(
+                UserEntity(uuid = "u2", name = "Two", address = "10.0.0.2"),
+                UserEntity(uuid = "u4", name = "Four", address = "10.0.0.4"),
+            )
+        val vm = buildVm(appServer = appServer, userRepository = userRepository)
+
+        vm.setDeviceName("Pixel-QA")
+
+        verify(timeout = 2_000) { appServer.pushUserInfoTo(InetAddress.getByName("10.0.0.4"), any()) }
     }
 }
