@@ -10,13 +10,20 @@ import com.ustadmobile.meshrabiya.vnet.VirtualNode
 import com.ustadmobile.meshrabiya.vnet.wifi.ConnectBand
 import com.ustadmobile.meshrabiya.vnet.wifi.HotspotStatus
 import com.ustadmobile.meshrabiya.vnet.wifi.HotspotType
+import com.ustadmobile.meshrabiya.vnet.wifi.LocalHotspotResponse
+import com.ustadmobile.meshrabiya.vnet.wifi.WifiConnectConfig
 import com.ustadmobile.meshrabiya.vnet.wifi.state.MeshrabiyaWifiState
 import com.ustadmobile.meshrabiya.vnet.wifi.state.WifiDirectState
+import com.ustadmobile.meshrabiya.vnet.wifi.state.WifiStationState
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -52,6 +59,11 @@ class HomeScreenViewModelTest {
             nodesOnMesh = setOf(0x0A000002),
         )
 
+    private val stationUp =
+        LocalNodeState(
+            wifiState = MeshrabiyaWifiState(wifiStationState = WifiStationState(status = WifiStationState.Status.AVAILABLE)),
+        )
+
     private fun nodeWith(
         nodeState: MutableStateFlow<LocalNodeState> = MutableStateFlow(LocalNodeState()),
         supports5Ghz: Boolean = false,
@@ -72,6 +84,41 @@ class HomeScreenViewModelTest {
                 bind<AndroidVirtualNode>() with singleton { node }
             }
         return HomeScreenViewModel(di, SavedStateHandle())
+    }
+
+    /** Enables the hotspot on a node in state [before]; the node moves to [after] as it answers. */
+    private fun TestScope.vmAfterHotspotEnabled(
+        fake: FakeSettingsRepository,
+        before: LocalNodeState,
+        after: LocalNodeState,
+    ): HomeScreenViewModel {
+        val nodeState = MutableStateFlow(before)
+        val node = nodeWith(nodeState)
+        coEvery { node.setWifiHotspotEnabled(any(), any(), any()) } coAnswers {
+            nodeState.value = after
+            mockk<LocalHotspotResponse>()
+        }
+        val vm = buildVm(fake, node)
+        advanceUntilIdle()
+        vm.setIncomingConnectionsEnabled(true)
+        advanceUntilIdle()
+        return vm
+    }
+
+    /** Connects as a station from a node in state [before]; the node moves to [after] as it connects. */
+    private fun TestScope.vmAfterConnectWifi(
+        fake: FakeSettingsRepository,
+        before: LocalNodeState,
+        after: LocalNodeState,
+    ): HomeScreenViewModel {
+        val nodeState = MutableStateFlow(before)
+        val node = nodeWith(nodeState)
+        coEvery { node.connectAsStation(any()) } coAnswers { nodeState.value = after }
+        val vm = buildVm(fake, node)
+        advanceUntilIdle()
+        vm.connectWifi(mockk<WifiConnectConfig>())
+        advanceUntilIdle()
+        return vm
     }
 
     @Test
@@ -173,5 +220,187 @@ class HomeScreenViewModelTest {
             advanceUntilIdle()
 
             coVerify(exactly = 1) { node.disconnectWifiStation() }
+        }
+
+    // Build.VERSION.SDK_INT is 0 on the JVM, so the tests below run the
+    // pre-Android-11 branch that infers STA/AP concurrency from what happened.
+
+    @Test
+    fun `an answer in time means the node is asked once, with the selected band and hotspot type`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val node = nodeWith()
+            coEvery { node.setWifiHotspotEnabled(any(), any(), any()) } returns mockk<LocalHotspotResponse>()
+            val vm = buildVm(node = node)
+            vm.setBand(ConnectBand.BAND_5GHZ)
+            vm.setHotspotType(HotspotType.LOCALONLY_HOTSPOT)
+
+            vm.setIncomingConnectionsEnabled(true)
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { node.setWifiHotspotEnabled(true, ConnectBand.BAND_5GHZ, HotspotType.LOCALONLY_HOTSPOT) }
+            coVerify(exactly = 1) { node.setWifiHotspotEnabled(any(), any(), any()) }
+        }
+
+    @Test
+    fun `no answer within 1500 ms means exactly one retry`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val node = nodeWith()
+            coEvery { node.setWifiHotspotEnabled(any(), any(), any()) }
+                .coAnswers { awaitCancellation() }
+                .andThen(mockk<LocalHotspotResponse>())
+            val vm = buildVm(node = node)
+
+            vm.setIncomingConnectionsEnabled(true)
+            advanceTimeBy(1_499)
+            coVerify(exactly = 1) { node.setWifiHotspotEnabled(any(), any(), any()) }
+            advanceTimeBy(2)
+
+            coVerify(exactly = 2) { node.setWifiHotspotEnabled(any(), any(), any()) }
+        }
+
+    @Test
+    fun `enabling the hotspot records no concurrency when the station drops`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository()
+
+            val vm = vmAfterHotspotEnabled(fake, before = stationUp, after = LocalNodeState())
+
+            assertTrue(fake.concurrencyKnown.value)
+            assertFalse(fake.concurrencySupported.value)
+            assertTrue(vm.state.value.showNoConcurrencyWarning)
+        }
+
+    @Test
+    fun `enabling the hotspot records concurrency when the station stays connected`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository(initialConcurrencySupported = false)
+
+            val vm = vmAfterHotspotEnabled(fake, before = stationUp, after = stationUp)
+
+            assertTrue(fake.concurrencyKnown.value)
+            assertTrue(fake.concurrencySupported.value)
+            assertTrue(vm.state.value.showConcurrencyWarning)
+        }
+
+    @Test
+    fun `enabling the hotspot infers nothing when concurrency is already known`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository(initialConcurrencyKnown = true, initialConcurrencySupported = true)
+
+            val vm = vmAfterHotspotEnabled(fake, before = stationUp, after = LocalNodeState())
+
+            assertTrue(fake.concurrencySupported.value)
+            assertFalse(vm.state.value.showNoConcurrencyWarning)
+        }
+
+    @Test
+    fun `enabling the hotspot infers nothing when the station was not connected`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository()
+
+            val vm = vmAfterHotspotEnabled(fake, before = LocalNodeState(), after = LocalNodeState())
+
+            assertFalse(fake.concurrencyKnown.value)
+            assertFalse(vm.state.value.showNoConcurrencyWarning)
+            assertFalse(vm.state.value.showConcurrencyWarning)
+        }
+
+    @Test
+    fun `connecting to wifi records no concurrency when the hotspot stops`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository()
+
+            val vm = vmAfterConnectWifi(fake, before = busyNodeState, after = LocalNodeState())
+
+            assertTrue(fake.concurrencyKnown.value)
+            assertFalse(fake.concurrencySupported.value)
+            assertTrue(vm.state.value.showNoConcurrencyWarning)
+        }
+
+    @Test
+    fun `connecting to wifi records concurrency when the hotspot stays up`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository(initialConcurrencySupported = false)
+
+            val vm = vmAfterConnectWifi(fake, before = busyNodeState, after = busyNodeState)
+
+            assertTrue(fake.concurrencyKnown.value)
+            assertTrue(fake.concurrencySupported.value)
+            assertTrue(vm.state.value.showConcurrencyWarning)
+        }
+
+    @Test
+    fun `connecting to wifi infers nothing when concurrency is already known`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository(initialConcurrencyKnown = true, initialConcurrencySupported = true)
+
+            val vm = vmAfterConnectWifi(fake, before = busyNodeState, after = LocalNodeState())
+
+            assertTrue(fake.concurrencySupported.value)
+            assertFalse(vm.state.value.showNoConcurrencyWarning)
+        }
+
+    @Test
+    fun `connecting to wifi infers nothing when the hotspot was not up`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val fake = FakeSettingsRepository()
+
+            val vm = vmAfterConnectWifi(fake, before = LocalNodeState(), after = LocalNodeState())
+
+            assertFalse(fake.concurrencyKnown.value)
+            assertFalse(vm.state.value.showNoConcurrencyWarning)
+            assertFalse(vm.state.value.showConcurrencyWarning)
+        }
+
+    @Test
+    fun `a node failure while enabling the hotspot is swallowed and changes nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val node = nodeWith()
+            coEvery { node.setWifiHotspotEnabled(any(), any(), any()) } throws IllegalStateException("boom")
+            val vm = buildVm(node = node)
+            advanceUntilIdle()
+            val before = vm.state.value
+
+            vm.setIncomingConnectionsEnabled(true)
+            advanceUntilIdle()
+
+            assertEquals(before, vm.state.value)
+        }
+
+    @Test
+    fun `a node failure while connecting to wifi is swallowed and changes nothing`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val node = nodeWith()
+            coEvery { node.connectAsStation(any()) } throws IllegalStateException("boom")
+            val vm = buildVm(node = node)
+            advanceUntilIdle()
+            val before = vm.state.value
+
+            vm.connectWifi(mockk<WifiConnectConfig>())
+            advanceUntilIdle()
+
+            assertEquals(before, vm.state.value)
+        }
+
+    @Test
+    fun `dismissNoConcurrencyWarning hides the warning`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = vmAfterHotspotEnabled(FakeSettingsRepository(), before = stationUp, after = LocalNodeState())
+            assertTrue(vm.state.value.showNoConcurrencyWarning)
+
+            vm.dismissNoConcurrencyWarning()
+
+            assertFalse(vm.state.value.showNoConcurrencyWarning)
+        }
+
+    @Test
+    fun `dismissConcurrencyWarning hides the warning`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = vmAfterHotspotEnabled(FakeSettingsRepository(), before = stationUp, after = stationUp)
+            assertTrue(vm.state.value.showConcurrencyWarning)
+
+            vm.dismissConcurrencyWarning()
+
+            assertFalse(vm.state.value.showConcurrencyWarning)
         }
 }
