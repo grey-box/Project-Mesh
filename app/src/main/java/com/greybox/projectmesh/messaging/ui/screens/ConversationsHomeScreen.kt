@@ -12,7 +12,6 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,14 +23,15 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.greybox.projectmesh.R
 import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.components.MeshAvatar
 import com.greybox.projectmesh.components.MeshAvatarSize
 import com.greybox.projectmesh.messaging.data.entities.Conversation
-import com.greybox.projectmesh.messaging.ui.models.ConversationsHomeScreenModel
 import com.greybox.projectmesh.messaging.ui.viewmodels.ConversationsHomeScreenViewModel
+import com.greybox.projectmesh.messaging.ui.viewmodels.ConversationsHomeUiState
 import com.greybox.projectmesh.messaging.utils.MessageUtils
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import org.kodein.di.compose.localDI
@@ -43,50 +43,49 @@ fun ConversationsHomeScreen(
         factory = ViewModelFactory(
             di = localDI(),
             owner = LocalSavedStateRegistryOwner.current,
-            vmFactory = { di, _ ->
-                ConversationsHomeScreenViewModel(di)
+            vmFactory = { di, savedStateHandle ->
+                ConversationsHomeScreenViewModel(di, savedStateHandle)
             },
-            defaultArgs = null
-        )
-    )
-){
-    val uiState: ConversationsHomeScreenModel by viewModel.uiState.collectAsState(
-        initial = ConversationsHomeScreenModel(isLoading = true)
-    )
+            defaultArgs = null,
+        ),
+    ),
+) {
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        when {
-            uiState.isLoading -> {
+        when (val state = uiState) {
+            ConversationsHomeUiState.Loading -> {
                 CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.Center)
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
-            uiState.error != null -> {
+            ConversationsHomeUiState.LoadFailed -> {
                 ErrorView(
                     errorMessage = stringResource(R.string.error_conversations_load_failed),
-                    onRetry = { viewModel.refreshConversations() }
+                    onRetry = { viewModel.onRetry() },
                 )
             }
-            uiState.conversations.isEmpty() -> {
-                EmptyConversationsView()
-            }
-            else -> {
-                ConversationsList(
-                    conversations = uiState.conversations,
-                    onConversationClick = { conversation ->
-                        //mark as read when opening the conversation
-                        viewModel.markConversationAsRead(conversation.id)
+            is ConversationsHomeUiState.Loaded -> {
+                if (state.conversations.isEmpty()) {
+                    EmptyConversationsView()
+                } else {
+                    ConversationsList(
+                        conversations = state.conversations,
+                        onConversationClick = { conversation ->
+                            // mark as read when opening the conversation
+                            viewModel.markConversationAsRead(conversation.id)
 
-                        //when user is online (has an IP address), navigate to chat
-                        if (conversation.isOnline && conversation.userAddress != null) {
-                            onConversationSelected(conversation.userAddress)
-                        } else {
-                            //when user if offline, still show the chat history ->
-                            // handle in MainActivity with a disabled send button
-                            onConversationSelected(conversation.id)
-                        }
-                    }
-                )
+                            // when user is online (has an IP address), navigate to chat
+                            if (conversation.isOnline && conversation.userAddress != null) {
+                                onConversationSelected(conversation.userAddress)
+                            } else {
+                                // when user if offline, still show the chat history ->
+                                // handle in MainActivity with a disabled send button
+                                onConversationSelected(conversation.id)
+                            }
+                        },
+                    )
+                }
             }
         }
     }

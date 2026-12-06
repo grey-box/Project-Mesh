@@ -22,7 +22,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import com.greybox.projectmesh.DeviceStatusManager
 import com.greybox.projectmesh.messaging.ui.screens.ChatScreen
 import com.greybox.projectmesh.messaging.ui.screens.ConversationChatScreen
 import com.greybox.projectmesh.messaging.ui.screens.ConversationsHomeScreen
@@ -144,8 +143,6 @@ fun AppNavHost(
             
             //I'm guessing I can put my Chat button here?
             composable(BottomNavItem.Chat.route) {
-                //latest status of DeviceStatus manager
-                val deviceStatusRefreshTrigger = DeviceStatusManager.deviceStatusMap.collectAsState().value
                 // Show a list of nodes, let the user pick one
                 ScreenPane(stringResource(R.string.chat)) {
                     ConversationsHomeScreen(
