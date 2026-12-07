@@ -1,156 +1,95 @@
 package com.greybox.projectmesh.messaging.ui.viewmodels
 
-import android.content.SharedPreferences
-import androidx.lifecycle.ViewModel
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.DeviceStatusManager
+import com.greybox.projectmesh.arch.StateViewModel
+import com.greybox.projectmesh.data.SettingsRepository
+import com.greybox.projectmesh.messaging.data.entities.Conversation
 import com.greybox.projectmesh.messaging.repository.ConversationRepository
-import com.greybox.projectmesh.messaging.ui.models.ConversationsHomeScreenModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.kodein.di.DI
+import org.kodein.di.DIAware
 import org.kodein.di.instance
 import timber.log.Timber
 
+/** An empty list is [Loaded]: the load finished and found nothing. */
+@Immutable
+sealed interface ConversationsHomeUiState {
+    data object Loading : ConversationsHomeUiState
+
+    data object LoadFailed : ConversationsHomeUiState
+
+    data class Loaded(
+        val conversations: List<Conversation>,
+    ) : ConversationsHomeUiState
+}
+
 class ConversationsHomeScreenViewModel(
-    di: DI
-) : ViewModel() {
+    di: DI,
+    savedStateHandle: SavedStateHandle,
+) : StateViewModel<ConversationsHomeUiState>(ConversationsHomeUiState.Loading),
+    DIAware {
+    override val di = di
+    private val conversationRepository: ConversationRepository by instance()
+    private val settings: SettingsRepository by instance()
 
-    //keep track of UI state
-    private val _uiState = MutableStateFlow(ConversationsHomeScreenModel(isLoading = true))
-    val uiState: Flow<ConversationsHomeScreenModel> = _uiState.asStateFlow()
-
-    //get repository instances
-    private val conversationRepository: ConversationRepository by di.instance()
-
-    // Get access to SharedPreferences for the local UUID
-    private val sharedPrefs: SharedPreferences by di.instance(tag = "settings")
+    private var loadJob: Job? = null
 
     init {
         loadConversations()
 
-        viewModelScope.launch {
-            DeviceStatusManager.deviceStatusMap
-                .collect { deviceStatusMap ->
-                    // Process immediately without debouncing
-                    updateConversationStatuses(deviceStatusMap)
-                }
-        }
+        DeviceStatusManager.deviceStatusMap
+            .onEach { statuses -> syncConversationStatuses(statuses) }
+            .launchIn(viewModelScope)
     }
 
-    //Update conversations Status based on device status
-    private fun updateConversationStatuses(deviceStatusMap: Map<String, Boolean>) {
-        viewModelScope.launch(Dispatchers.IO) { // Use IO dispatcher for database operations
-            try {
-                // Get current conversations once
-                val currentConversations = _uiState.value.conversations
-
-                // Create a list to track conversations needing updates
-                val conversationsToUpdate = mutableListOf<Pair<String, Boolean>>()
-
-                // Check which conversations need updates
-                currentConversations.forEach { conversation ->
-                    conversation.userAddress?.let { ipAddress ->
-                        val isOnline = deviceStatusMap[ipAddress] ?: false
-                        if (conversation.isOnline != isOnline) {
-                            conversationsToUpdate.add(Pair(conversation.userUuid, isOnline))
-                        }
-                    }
-                }
-
-                // Batch update all needed conversations
-                conversationsToUpdate.forEach { (userUuid, isOnline) ->
-                    // Update conversation status in database
-                    conversationRepository.updateUserStatus(
-                        userUuid = userUuid,
-                        isOnline = isOnline,
-                        userAddress = if (isOnline)
-                            currentConversations.find { it.userUuid == userUuid }?.userAddress
-                        else null
-                    )
-
-                    Timber.tag("ConversationsViewModel").d(
-                        "Updated conversation status for ${currentConversations.find { it.userUuid == userUuid }?.userName}: online=$isOnline")
-                }
-
-                // If we made any updates, force a refresh of the list
-                if (conversationsToUpdate.isNotEmpty()) {
-                    refreshConversations()
-                }
-            } catch (e: Exception) {
-                Timber.tag("ConversationsViewModel").e(e,"Error updating conversation statuses")
-            }
-        }
-    }
-
-
+    // The Room flow emits again after every write to the table, so one collector
+    // keeps the list current. A second one is only ever needed after a failure.
     private fun loadConversations() {
-        viewModelScope.launch {
-            try {
-                //start with loading state
-                _uiState.update { it.copy (isLoading = true, error = null )}
+        loadJob?.cancel()
+        setState { ConversationsHomeUiState.Loading }
 
-                //get local device id
-                val localUuid = sharedPrefs.getString("UUID", null) ?: "local-user"
-                Timber.tag("ConversationsViewModel").d("Local UUID: $localUuid")
+        val localUuid = settings.localUuid ?: "local-user"
+        loadJob =
+            conversationRepository
+                .getAllConversations()
+                .onEach { conversations ->
+                    val withoutSelf = conversations.filter { it.userUuid != localUuid }
+                    setState { ConversationsHomeUiState.Loaded(withoutSelf) }
+                }.catch { e ->
+                    Timber.tag("ConversationsViewModel").e(e, "Error loading conversations")
+                    setState { ConversationsHomeUiState.LoadFailed }
+                }.launchIn(viewModelScope)
+    }
 
-                //collect conversations from repository
-                conversationRepository.getAllConversations().collect { conversations ->
-                    Timber.tag("ConversationsViewModel").d("Loaded ${conversations.size} " +
-                            "conversations")
+    private fun syncConversationStatuses(deviceStatusMap: Map<String, Boolean>) {
+        val conversations =
+            (currentState as? ConversationsHomeUiState.Loaded)?.conversations ?: return
 
-                    //filter out conversations with self
-                    val filteredConversations = conversations.filter { conversation ->
-                        conversation.userUuid != localUuid
-                    }
-
-                    conversations.forEach { conversation ->
-                        Timber.tag("ConversationsViewModel").d("Conversation: ID=${conversation
-                            .id}, UserUUID=${conversation.userUuid}, Name=${conversation.userName}")
-                    }
-
-                    Timber.tag("ConversationsViewModel").d("Filtering out conversations with UUID:$localUuid")
-
-                    Timber.tag("ConversationsViewModel").d("After filtering self:${filteredConversations.size} conversations")
-
-
-                    //update the UI state with the conversations
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            conversations = filteredConversations,
-                            error = null
-                        )
-                    }
-                }
-            }catch (e: Exception) {
-                Timber.tag("ConversationsViewModel").e(e,"Error loading conversations")
-
-                _uiState.update {
-                    it.copy (
-                        isLoading = false,
-                        // This string is rendered verbatim on screen by ErrorState in
-                        // ConversationsHomeScreen, so interpolating e.message put a raw
-                        // Java exception in front of the user. The exception is already
-                        // on the Timber line above. SC 3.3.1 / SC 3.3.3 — describe the
-                        // problem, and name the next step.
-                        error = "Conversations could not be loaded. Tap Retry to try again."
+        viewModelScope.launch(Dispatchers.IO) {
+            conversations.forEach { conversation ->
+                val address = conversation.userAddress ?: return@forEach
+                val isOnline = deviceStatusMap[address] ?: false
+                if (conversation.isOnline != isOnline) {
+                    conversationRepository.updateUserStatus(
+                        userUuid = conversation.userUuid,
+                        isOnline = isOnline,
+                        userAddress = if (isOnline) address else null,
                     )
                 }
             }
         }
     }
 
-    //function to refresh conversations manually
-    fun refreshConversations(){
-        loadConversations()
-    }
+    fun onRetry() = loadConversations()
 
-    //Function to mark a conversation as read
     fun markConversationAsRead(conversationId: String) {
         viewModelScope.launch {
             try {
