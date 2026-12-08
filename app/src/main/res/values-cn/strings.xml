@@ -75,6 +75,8 @@
     <string name="chat_date_yesterday">昨天</string>
     <string name="chat_jump_to_newest">跳到最新消息</string>
     <string name="chat_not_delivered">未送达</string>
+    <!-- The chat message that announces a file sent from the chat. %1$s is the file name. -->
+    <string name="chat_file_sent">已发送文件 %1$s</string>
     <!-- App-wide UI text moved out of composables -->
     <string name="ok">确定</string>
     <string name="yes">是</string>

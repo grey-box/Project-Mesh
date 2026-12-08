@@ -4,6 +4,7 @@ package com.greybox.projectmesh.messaging.ui.screens
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +27,9 @@ import androidx.compose.material.icons.filled.SignalWifiOff
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedIconButton
@@ -56,7 +59,12 @@ import com.greybox.projectmesh.components.MeshAvatarSize
 import com.greybox.projectmesh.components.MeshScreenScaffold
 import com.greybox.projectmesh.messaging.data.entities.Message
 import com.greybox.projectmesh.messaging.ui.viewmodels.ChatScreenViewModel
+import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.ui.theme.MeshTheme
+import com.greybox.projectmesh.views.TransferProgress
+import com.greybox.projectmesh.views.autoConvertByte
+import com.greybox.projectmesh.views.openReceivedFile
+import com.greybox.projectmesh.views.transferStatusLabel
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -118,9 +126,10 @@ fun ChatScreen(
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val pickFileLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            uri?.let(viewModel::onFilePicked)
+            uri?.let { viewModel.onFilePicked(it) { name -> context.getString(R.string.chat_file_sent, name) } }
         }
     var textMessage by rememberSaveable { mutableStateOf("") }
 
@@ -227,6 +236,10 @@ fun ChatScreen(
                 peerName = uiState.peerName,
                 showOfflineHint = !uiState.isPeerOnline,
                 undelivered = uiState.undelivered,
+                incomingFiles = uiState.incomingFiles,
+                sentFiles = uiState.sentFiles,
+                onAcceptFile = viewModel::onAcceptFile,
+                onDeclineFile = viewModel::onDeclineFile,
             )
         }
     }
@@ -349,6 +362,10 @@ fun DisplayAllMessages(
     peerName: String? = null,
     showOfflineHint: Boolean = false,
     undelivered: Set<Long> = emptySet(),
+    incomingFiles: List<AppServer.IncomingTransferInfo> = emptyList(),
+    sentFiles: Map<Long, AppServer.OutgoingTransferInfo> = emptyMap(),
+    onAcceptFile: (AppServer.IncomingTransferInfo) -> Unit = {},
+    onDeclineFile: (AppServer.IncomingTransferInfo) -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
@@ -357,17 +374,16 @@ fun DisplayAllMessages(
     val copiedText = stringResource(R.string.chat_text_copied)
     val me = stringResource(R.string.chat_sender_me)
 
-    val rows = remember(messages) { chatRows(messages, ZoneId.systemDefault()) }
+    val rows = remember(messages, incomingFiles) { chatRows(messages, ZoneId.systemDefault(), incomingFiles) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val messageCount = messages.size
     var openedAtNewest by rememberSaveable { mutableStateOf(false) }
 
     // Scroll targets are row indices, not message indices: date headers are rows too.
-    LaunchedEffect(messageCount) {
-        if (messageCount == 0) return@LaunchedEffect
+    LaunchedEffect(rows.size) {
+        if (rows.isEmpty()) return@LaunchedEffect
         val lastRow = rows.lastIndex
-        val newestIsMine = messages.last().sender == "Me"
+        val newestIsMine = (rows.last() as? ChatRow.Bubble)?.message?.sender == "Me"
         when {
             // First load: jump, do not animate through the whole history.
             !openedAtNewest -> {
@@ -396,7 +412,7 @@ fun DisplayAllMessages(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            if (messages.isEmpty()) {
+            if (rows.isEmpty()) {
                 item {
                     Column(
                         modifier = Modifier
@@ -424,6 +440,20 @@ fun DisplayAllMessages(
             items(rows) { row ->
                 when (row) {
                     is ChatRow.Day -> DayHeader(row.date)
+                    is ChatRow.IncomingFile ->
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = MeshTheme.spacing.sm, end = MeshTheme.spacing.sm, top = MeshTheme.spacing.sm),
+                        ) {
+                            IncomingFileCard(
+                                transfer = row.transfer,
+                                onAccept = { onAcceptFile(row.transfer) },
+                                onDecline = { onDeclineFile(row.transfer) },
+                                onOpen = { openReceivedFile(context, row.transfer) },
+                            )
+                        }
                     is ChatRow.Bubble -> {
                         val chatMessage = row.message
                         val sentBySelf = chatMessage.sender == "Me"
@@ -459,6 +489,7 @@ fun DisplayAllMessages(
                                 optionsLabel = optionsLabel,
                                 endsGroup = row.endsGroup,
                                 notDelivered = sentBySelf && chatMessage.dateReceived in undelivered,
+                                fileStatus = if (sentBySelf) sentFiles[chatMessage.dateReceived]?.status else null,
                             )
                         }
                     }
@@ -516,28 +547,118 @@ internal sealed interface ChatRow {
 
     /** A run is consecutive messages from one sender, on one day, a few minutes apart. */
     data class Bubble(val message: Message, val startsGroup: Boolean, val endsGroup: Boolean) : ChatRow
+
+    /** A file the peer offered, placed by the time the offer arrived. */
+    data class IncomingFile(
+        val transfer: AppServer.IncomingTransferInfo,
+    ) : ChatRow
 }
 
 private const val GROUP_GAP_MILLIS = 5 * 60 * 1000L
 
-/** Messages in display order, with a [ChatRow.Day] before the first message of each day. */
-internal fun chatRows(messages: List<Message>, zone: ZoneId): List<ChatRow> {
-    fun Message.day() = Instant.ofEpochMilli(dateReceived).atZone(zone).toLocalDate()
+/**
+ * Messages in display order with received files slotted in by arrival time, and a
+ * [ChatRow.Day] before the first row of each day.
+ */
+internal fun chatRows(
+    messages: List<Message>,
+    zone: ZoneId,
+    incomingFiles: List<AppServer.IncomingTransferInfo> = emptyList(),
+): List<ChatRow> {
+    fun dayOf(time: Long) = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
+    fun Message.day() = dayOf(dateReceived)
     fun sameRun(a: Message, b: Message) =
         a.sender == b.sender && a.day() == b.day() && b.dateReceived - a.dateReceived <= GROUP_GAP_MILLIS
 
     val rows = mutableListOf<ChatRow>()
+    var lastDay: LocalDate? = null
+
+    fun dayHeader(time: Long) {
+        val day = dayOf(time)
+        if (day != lastDay) rows += ChatRow.Day(day)
+        lastDay = day
+    }
+    val files = ArrayDeque(incomingFiles.sortedBy { it.requestReceivedTime })
+
+    fun filesUpTo(time: Long) {
+        while (files.isNotEmpty() && files.first().requestReceivedTime <= time) {
+            val file = files.removeFirst()
+            dayHeader(file.requestReceivedTime)
+            rows += ChatRow.IncomingFile(file)
+        }
+    }
+
     messages.forEachIndexed { i, message ->
         val previous = messages.getOrNull(i - 1)
         val next = messages.getOrNull(i + 1)
-        if (previous == null || previous.day() != message.day()) rows += ChatRow.Day(message.day())
+        filesUpTo(message.dateReceived)
+        dayHeader(message.dateReceived)
         rows += ChatRow.Bubble(
             message = message,
             startsGroup = previous == null || !sameRun(previous, message),
             endsGroup = next == null || !sameRun(message, next),
         )
     }
+    filesUpTo(Long.MAX_VALUE)
     return rows
+}
+
+/** A file the peer offered: the decision while it waits, then its progress and result. */
+@Composable
+private fun IncomingFileCard(
+    transfer: AppServer.IncomingTransferInfo,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    Card(
+        colors =
+            CardDefaults.cardColors(
+                containerColor = MeshTheme.mesh.bubbleReceived,
+                contentColor = MeshTheme.mesh.onBubbleReceived,
+            ),
+        shape = MeshTheme.shapes.large,
+        modifier = Modifier.widthIn(max = MeshTheme.size.bubbleMaxWidth),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    // Inside the card, so the ripple is clipped to its shape.
+                    .then(
+                        if (transfer.status == AppServer.Status.COMPLETED) {
+                            Modifier.clickable(onClickLabel = stringResource(R.string.open), onClick = onOpen)
+                        } else {
+                            Modifier
+                        },
+                    ).padding(horizontal = MeshTheme.spacing.md, vertical = MeshTheme.spacing.sm),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.AttachFile,
+                    contentDescription = stringResource(R.string.chat_attachment),
+                    modifier = Modifier.size(MeshTheme.size.iconXs),
+                )
+                Spacer(modifier = Modifier.width(MeshTheme.spacing.xs))
+                Text(text = transfer.name, style = MeshTheme.typography.bodyLarge)
+            }
+            Text(
+                text = transferStatusLabel(transfer.status) + " · " + autoConvertByte(transfer.size),
+                style = MeshTheme.typography.bodySmall,
+                // The status changes on its own once the download starts. SC 4.1.3.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            TransferProgress(transfer.status, transfer.transferred, transfer.size)
+            if (transfer.status == AppServer.Status.PENDING) {
+                Row(
+                    modifier = Modifier.padding(top = MeshTheme.spacing.sm),
+                    horizontalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm),
+                ) {
+                    Button(onClick = onAccept) { Text(stringResource(R.string.accept)) }
+                    OutlinedButton(onClick = onDecline) { Text(stringResource(R.string.decline)) }
+                }
+            }
+        }
+    }
 }
 
 // True when the last row, or the one before it, is on screen.
@@ -562,6 +683,8 @@ fun MessageBubble(
     // The last bubble of a run gets a small corner on the sender's side, like a tail.
     endsGroup: Boolean = true,
     notDelivered: Boolean = false,
+    // Set on the message that announced a file I sent: where that transfer has got to.
+    fileStatus: AppServer.Status? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Card(
@@ -672,6 +795,17 @@ fun MessageBubble(
                     fontWeight = FontWeight.Normal,
                     modifier = Modifier.align(Alignment.End).padding(top = MeshTheme.spacing.xs),
                 )
+                if (fileStatus != null) {
+                    Text(
+                        text = transferStatusLabel(fileStatus),
+                        style = MeshTheme.typography.labelSmall,
+                        modifier =
+                            Modifier
+                                .align(Alignment.End)
+                                // Changes when the peer accepts or declines. SC 4.1.3.
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
                 if (notDelivered) {
                     Row(
                         modifier = Modifier

@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.DeviceStatusManager
+import com.greybox.projectmesh.GlobalApp
 import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.db.MeshDatabase
 import com.greybox.projectmesh.messaging.data.dao.MessageDao
@@ -42,9 +43,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.kodein.di.DI
 import org.kodein.di.bind
 import org.kodein.di.singleton
+import java.io.File
 import java.net.InetAddress
 
 /**
@@ -57,12 +60,18 @@ class ChatScreenViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    @get:Rule
+    val receiveDir = TemporaryFolder()
+
     private val peer = UserEntity(uuid = PEER_UUID, name = "Peer", address = PEER_IP)
     private val peerAddress = InetAddress.getByName(PEER_IP)
 
     private val statusMap = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     private val messagesFlow =
         MutableSharedFlow<List<Message>>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    private val incoming = MutableStateFlow(emptyList<AppServer.IncomingTransferInfo>())
+    private val outgoing = MutableStateFlow(emptyList<AppServer.OutgoingTransferInfo>())
 
     private val dao = mockk<MessageDao>()
     private val db = mockk<MeshDatabase>()
@@ -80,6 +89,8 @@ class ChatScreenViewModelTest {
         every { dao.getChatMessagesFlowMultipleNames(any()) } returns messagesFlow
         coEvery { dao.addMessage(capture(stored)) } just Runs
         coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } returns true
+        every { appServer.incomingTransfers } returns incoming
+        every { appServer.outgoingTransfers } returns outgoing
         coEvery { conversationRepository.getOrCreateConversation(any(), any()) } answers {
             Conversation(
                 id = "conv",
@@ -114,6 +125,7 @@ class ChatScreenViewModelTest {
                 bind<MeshDatabase>() with singleton { db }
                 bind<AppServer>() with singleton { appServer }
                 bind<ConversationRepository>() with singleton { conversationRepository }
+                bind<File>(tag = GlobalApp.TAG_RECEIVE_DIR) with singleton { receiveDir.root }
             }
         return ChatScreenViewModel(di, SavedStateHandle(), InetAddress.getByName(address), conversationId)
     }
@@ -130,6 +142,11 @@ class ChatScreenViewModelTest {
             .toList()
             .joinAll()
     }
+
+    private fun incomingFile(
+        id: Int,
+        from: String = PEER_IP,
+    ) = AppServer.IncomingTransferInfo(id = id, fromHost = InetAddress.getByName(from), name = "file$id.txt", size = 10)
 
     private suspend fun ChatScreenViewModel.sendAndWait(text: String) = sendAndWait { sendChatMessage(text) }
 
@@ -372,10 +389,76 @@ class ChatScreenViewModelTest {
                 AppServer.OutgoingTransferInfo(id = 1, name = "photo.jpg", uri = uri, toHost = peerAddress, size = 1)
             val vm = buildVm()
 
-            vm.sendAndWait { onFilePicked(uri) }
+            vm.sendAndWait { onFilePicked(uri) { "sent $it" } }
 
             verify(exactly = 1) { appServer.addOutgoingTransfer(uri, peerAddress) }
-            coVerify(exactly = 1) { dao.addMessage(match { it.content == "File photo.jpg was sent" && it.chat == CHAT }) }
+            coVerify(exactly = 1) { dao.addMessage(match { it.content == "sent photo.jpg" && it.chat == CHAT }) }
+        }
+
+    @Test
+    fun `a picked file's transfer is kept under its message's send time and follows the server`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val uri = mockk<Uri>()
+            val transfer = AppServer.OutgoingTransferInfo(id = 1, name = "photo.jpg", uri = uri, toHost = peerAddress, size = 1)
+            every { appServer.addOutgoingTransfer(uri, peerAddress) } returns transfer
+            val vm = buildVm()
+
+            vm.sendAndWait { onFilePicked(uri) { "sent $it" } }
+            val sendTime = stored.single().dateReceived
+            assertEquals(mapOf(sendTime to transfer), vm.state.value.sentFiles)
+
+            val declined = transfer.copy(status = AppServer.Status.DECLINED)
+            outgoing.value = listOf(declined)
+            advanceUntilIdle()
+
+            assertEquals(mapOf(sendTime to declined), vm.state.value.sentFiles)
+        }
+
+    @Test
+    fun `files this peer sent are in state before the dispatcher runs`() {
+        val fromPeer = incomingFile(1)
+        incoming.value = listOf(fromPeer, incomingFile(2, from = "192.168.0.9"))
+
+        val vm = buildVm()
+
+        assertEquals(listOf(fromPeer), vm.state.value.incomingFiles)
+    }
+
+    @Test
+    fun `a file arriving from this peer while the chat is open is added`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+            advanceUntilIdle()
+
+            val fromPeer = incomingFile(1)
+            incoming.value = listOf(incomingFile(2, from = "192.168.0.9"), fromPeer)
+            advanceUntilIdle()
+
+            assertEquals(listOf(fromPeer), vm.state.value.incomingFiles)
+        }
+
+    @Test
+    fun `accepting a file downloads it into the receive directory`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val file = incomingFile(1)
+            every { appServer.acceptIncomingTransfer(any(), any()) } just Runs
+            val vm = buildVm()
+
+            vm.sendAndWait { onAcceptFile(file) }
+
+            verify(exactly = 1) { appServer.acceptIncomingTransfer(file, File(receiveDir.root, "file1.txt")) }
+        }
+
+    @Test
+    fun `declining a file tells the server`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val file = incomingFile(1)
+            coEvery { appServer.onDeclineIncomingTransfer(file) } just Runs
+            val vm = buildVm()
+
+            vm.sendAndWait { onDeclineFile(file) }
+
+            coVerify(exactly = 1) { appServer.onDeclineIncomingTransfer(file) }
         }
 
     private companion object {

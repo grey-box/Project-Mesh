@@ -213,6 +213,8 @@
     <string name="chat_date_yesterday">Yesterday</string>
     <string name="chat_jump_to_newest">Jump to newest message</string>
     <string name="chat_not_delivered">Not delivered</string>
+    <!-- The chat message that announces a file sent from the chat. %1$s is the file name. -->
+    <string name="chat_file_sent">File %1$s was sent</string>
     <!-- App-wide UI text moved out of composables -->
     <string name="ok">OK</string>
     <string name="yes">Yes</string>

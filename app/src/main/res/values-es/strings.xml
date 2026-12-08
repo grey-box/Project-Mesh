@@ -75,6 +75,8 @@
     <string name="chat_date_yesterday">Ayer</string>
     <string name="chat_jump_to_newest">Ir al mensaje más reciente</string>
     <string name="chat_not_delivered">No entregado</string>
+    <!-- The chat message that announces a file sent from the chat. %1$s is the file name. -->
+    <string name="chat_file_sent">Se envió el archivo %1$s</string>
     <!-- App-wide UI text moved out of composables -->
     <string name="ok">Aceptar</string>
     <string name="yes">Sí</string>

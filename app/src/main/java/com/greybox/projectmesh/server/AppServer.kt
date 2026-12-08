@@ -58,7 +58,6 @@ import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import java.net.URLDecoder
 import kotlinx.coroutines.runBlocking
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import java.net.URI
 import okhttp3.RequestBody.Companion.toRequestBody
 import com.greybox.projectmesh.util.NotificationHelper
@@ -367,6 +366,9 @@ class AppServer(
         // Check if it is a sending request
         else if(path.startsWith("/send")) {
             mLogger(Log.INFO, "$logPrefix Received incoming transfer request")
+            // The offer is a POST whose body this handler has no use for. The connection
+            // stays open, so bytes left unread would be parsed as the peer's next request.
+            session.parseBody(mutableMapOf())
             // Parse the query parameters from the URL, converting them to a key-value map
             val searchParams = session.queryParameterString.split("&")
                 .map {
@@ -376,6 +378,11 @@ class AppServer(
             // Extract the values for "id", "filename", "size", and "from" from the query parameters
             val id = searchParams["id"]
             val filename = URLDecoder.decode(searchParams["filename"], "UTF-8")
+            // The name comes from the peer and becomes a path under receiveDir.
+            if (!isPlainFileName(filename)) {
+                mLogger(Log.WARN, "$logPrefix rejected a transfer offer: the file name is not a plain name")
+                return newFixedLengthResponse(Response.Status.BAD_REQUEST, "text/plain", "Bad request")
+            }
             // if size is missing or invalid, then defaults to -1
             val size = searchParams["size"]?.toInt() ?: -1
             val fromAddr = searchParams["from"]
@@ -711,17 +718,12 @@ class AppServer(
 
         scope.launch(Dispatchers.IO){
             try{
-
-                val gs = Gson()
-                val json = gs.toJson(outgoingTransfer)
-
-                val bodtype = "application/json; charset=utf-8".toMediaTypeOrNull()
-                val bod = json.toRequestBody(bodtype)
                 val request = Request.Builder().url("http://${toNode.hostAddress}:$toPort/" +
                         "send?id=$transferId&filename=${URLEncoder.encode(validName, "UTF-8")}" +
                         "&size=${nameAndSize.size}&from=${localVirtualAddr.hostAddress}")
-                    .post(bod)
-                    .build()//changed this to send a post request
+                    // Everything the receiver reads is in the query string.
+                    .post(ByteArray(0).toRequestBody())
+                    .build()
 
                 mLogger(Log.INFO, "$logPrefix notifying $toNode of incoming transfer")
 
@@ -1286,3 +1288,7 @@ class AppServer(
         val CHAT_TYPE_PLAINTEXT = "text/plain; charset=utf-8".toMediaType()
     }
 }
+
+/** True when [name] is a single path segment, so `File(dir, name)` stays inside `dir`. */
+internal fun isPlainFileName(name: String): Boolean =
+    name.isNotBlank() && name != "." && name != ".." && name.none { it == '/' || it == '\\' || it == '\u0000' }
