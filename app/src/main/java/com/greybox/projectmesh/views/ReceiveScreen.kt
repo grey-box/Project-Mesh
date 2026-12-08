@@ -1,5 +1,6 @@
 package com.greybox.projectmesh.views
 
+import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
 import android.widget.Toast
@@ -80,51 +81,6 @@ fun ReceiveScreen(
         }
     }
 
-    fun openFile(transfer: AppServer.IncomingTransferInfo){
-        // get the file from the IncomingTransferInfo object
-        val file = transfer.file
-        // only when the file transfer completed and the file is not null
-        if (file != null && transfer.status == AppServer.Status.COMPLETED){
-            // Generate a content URI for the file, it provide secure access to files
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${BuildConfig.APPLICATION_ID}.fileprovider",
-                file
-            )            // allow the system to find an app capable of handling and viewing the file
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                // The flag is set to ensure the receiving app can temporarily access the file uri with read permission
-                flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
-                // determine the MIME type based on the file's extension using MimeTypeMap
-                // If the MIME type cannot be determined, a default (*/*) fallback is used
-                val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension)?: "*/*"
-                // Sets the URI and the MIME type on the intent so that the system can know
-                // what kind of file it is dealing with and suggest the appropriate apps.
-                setDataAndType(uri, mimeType)
-            }
-
-            // If an app is found, it launches the intent, allowing the user to view the file.
-            // Otherwise, it shows a Toast message informing the user that File cannot be opened.
-            if(intent.resolveActivity(context.packageManager) != null){
-                try{
-                    context.startActivity(intent)
-                }
-                catch (e: Exception){
-                    // Was "Error opening file: ${e.message}", which showed the user a raw
-                    // exception string in a Toast that vanishes in two seconds and cannot
-                    // be re-read. SC 3.3.1.
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.error_file_open_failed),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-
-            }
-            else{
-                Toast.makeText(context, context.getString(R.string.error_file_open_unsupported), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
     if (uiState.incomingTransfers.isEmpty()) {
         MeshEmptyState(
             icon = Icons.Default.Download,
@@ -168,7 +124,7 @@ fun ReceiveScreen(
             ListItem(
                 modifier = Modifier
                     .clickable {
-                        openFile(transfer)
+                        openReceivedFile(context, transfer)
                     }
                     .fillMaxWidth(),
                 headlineContent = {
@@ -228,6 +184,53 @@ fun ReceiveScreen(
                 }
             )
             HorizontalDivider()
+        }
+    }
+}
+
+/** Opens a completed transfer in whichever app handles its type. Shared with the chat screen. */
+fun openReceivedFile(context: Context, transfer: AppServer.IncomingTransferInfo){
+    // get the file from the IncomingTransferInfo object
+    val file = transfer.file
+    // only when the file transfer completed and the file is not null
+    if (file != null && transfer.status == AppServer.Status.COMPLETED){
+        // Generate a content URI for the file, it provide secure access to files
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${BuildConfig.APPLICATION_ID}.fileprovider",
+            file
+        )            // allow the system to find an app capable of handling and viewing the file
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            // The flag is set to ensure the receiving app can temporarily access the file uri with read permission
+            flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
+            // determine the MIME type based on the file's extension using MimeTypeMap
+            // If the MIME type cannot be determined, a default (*/*) fallback is used
+            val mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension)?: "*/*"
+            // Sets the URI and the MIME type on the intent so that the system can know
+            // what kind of file it is dealing with and suggest the appropriate apps.
+            setDataAndType(uri, mimeType)
+        }
+
+        // If an app is found, it launches the intent, allowing the user to view the file.
+        // Otherwise, it shows a Toast message informing the user that File cannot be opened.
+        if(intent.resolveActivity(context.packageManager) != null){
+            try{
+                context.startActivity(intent)
+            }
+            catch (e: Exception){
+                // Was "Error opening file: ${e.message}", which showed the user a raw
+                // exception string in a Toast that vanishes in two seconds and cannot
+                // be re-read. SC 3.3.1.
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.error_file_open_failed),
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+        }
+        else{
+            Toast.makeText(context, context.getString(R.string.error_file_open_unsupported), Toast.LENGTH_SHORT).show()
         }
     }
 }

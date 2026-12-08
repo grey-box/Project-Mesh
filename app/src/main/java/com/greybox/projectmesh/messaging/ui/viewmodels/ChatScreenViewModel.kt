@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.DeviceStatusManager
+import com.greybox.projectmesh.GlobalApp
 import com.greybox.projectmesh.arch.StateViewModel
 import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.db.MeshDatabase
@@ -28,6 +29,7 @@ import org.kodein.di.DI
 import org.kodein.di.DIAware
 import org.kodein.di.instance
 import timber.log.Timber
+import java.io.File
 import java.net.InetAddress
 
 @Immutable
@@ -40,6 +42,11 @@ data class ChatUiState(
     // screen was open, so each one is marked in place. In memory only: leaving the chat
     // forgets them. Not cleared when the peer comes back: reconnecting does not deliver.
     val undelivered: Set<Long> = emptySet(),
+    // Files this peer has offered or sent me, in any status.
+    val incomingFiles: List<AppServer.IncomingTransferInfo> = emptyList(),
+    // Files I sent from this screen, keyed by the send time (Message.dateReceived) of
+    // the message that announced each one. In memory only, like undelivered.
+    val sentFiles: Map<Long, AppServer.OutgoingTransferInfo> = emptyMap(),
 )
 
 class ChatScreenViewModel(
@@ -55,6 +62,7 @@ class ChatScreenViewModel(
     private val conversationRepository: ConversationRepository by instance()
     private val db: MeshDatabase by instance()
     private val appServer: AppServer by instance()
+    private val receiveDir: File by instance(tag = GlobalApp.TAG_RECEIVE_DIR)
 
     private val ipAddress: String = virtualAddress.hostAddress
     private val localUuid = settings.localUuid ?: "local-user"
@@ -81,6 +89,17 @@ class ChatScreenViewModel(
         }
 
     init {
+        setState { copy(incomingFiles = appServer.incomingTransfers.value.fromPeer()) }
+        appServer.incomingTransfers
+            .onEach { transfers -> setState { copy(incomingFiles = transfers.fromPeer()) } }
+            .launchIn(viewModelScope)
+        appServer.outgoingTransfers
+            .onEach { transfers ->
+                setState {
+                    copy(sentFiles = sentFiles.mapValues { (_, sent) -> transfers.firstOrNull { it.id == sent.id } ?: sent })
+                }
+            }.launchIn(viewModelScope)
+
         if (ipAddress != "0.0.0.0" && ipAddress != TestDeviceService.TEST_DEVICE_IP_OFFLINE) {
             val statuses = DeviceStatusManager.deviceStatusMap
             setState { copy(isPeerOnline = statuses.value.isPeerOnline()) }
@@ -98,6 +117,8 @@ class ChatScreenViewModel(
 
     private fun Map<String, Boolean>.isPeerOnline() = this[ipAddress] ?: false
 
+    private fun List<AppServer.IncomingTransferInfo>.fromPeer() = filter { it.fromHost == virtualAddress }
+
     // The echo device stores its replies under its name, not under the chat id.
     private fun messagesFor(peer: Peer): Flow<List<Message>> {
         val testDeviceName =
@@ -114,8 +135,12 @@ class ChatScreenViewModel(
         }
     }
 
-    fun sendChatMessage(message: String) {
-        val sendTime = System.currentTimeMillis()
+    fun sendChatMessage(message: String) = send(message, System.currentTimeMillis())
+
+    private fun send(
+        message: String,
+        sendTime: Long,
+    ) {
         val isOnline = DeviceStatusManager.isDeviceOnline(ipAddress)
 
         viewModelScope.launch {
@@ -157,8 +182,21 @@ class ChatScreenViewModel(
     }
 
     fun onFilePicked(uri: Uri) {
+        val sendTime = System.currentTimeMillis()
         val transfer = appServer.addOutgoingTransfer(uri, virtualAddress)
-        sendChatMessage("File ${transfer.name} was sent")
+        setState { copy(sentFiles = sentFiles + (sendTime to transfer)) }
+        send("File ${transfer.name} was sent", sendTime)
+    }
+
+    fun onAcceptFile(transfer: AppServer.IncomingTransferInfo) {
+        viewModelScope.launch(Dispatchers.IO) {
+            receiveDir.mkdirs()
+            appServer.acceptIncomingTransfer(transfer, File(receiveDir, transfer.name))
+        }
+    }
+
+    fun onDeclineFile(transfer: AppServer.IncomingTransferInfo) {
+        viewModelScope.launch { appServer.onDeclineIncomingTransfer(transfer) }
     }
 
     private companion object {
