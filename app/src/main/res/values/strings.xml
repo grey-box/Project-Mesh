@@ -260,6 +260,10 @@
     <string name="notification_channel_description">Notifications for receiving file</string>
     <string name="notification_file_received_title">File Received</string>
     <string name="notification_file_received_text">Tap to view %1$s</string>
+    <string name="mesh_service_channel_name">Mesh connection</string>
+    <string name="mesh_service_notification_title">Project Mesh is connected</string>
+    <string name="mesh_service_notification_text">Keeps your connection alive while the screen is off.</string>
+    <string name="mesh_service_stop">Stop</string>
     <string name="network_empty_title">No devices on the mesh yet</string>
     <string name="network_empty_body">Start a hotspot or join one from the Home tab. Devices appear here once they are connected.</string>
     <string name="select_dest_contacting">Contacting %1$s\nThis might take a few seconds.</string>

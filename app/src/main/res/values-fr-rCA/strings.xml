@@ -131,6 +131,10 @@
     <string name="notification_channel_description">Notifications lors de la réception d’un fichier</string>
     <string name="notification_file_received_title">Fichier reçu</string>
     <string name="notification_file_received_text">Touchez pour afficher %1$s</string>
+    <string name="mesh_service_channel_name">Connexion maillée</string>
+    <string name="mesh_service_notification_title">Project Mesh est connecté</string>
+    <string name="mesh_service_notification_text">Garde la connexion active lorsque l’écran est éteint.</string>
+    <string name="mesh_service_stop">Arrêter</string>
     <string name="network_empty_title">Aucun appareil sur le Mesh pour l’instant</string>
     <string name="network_empty_body">Démarrez un point d’accès ou joignez-vous à un point d’accès depuis l’onglet Accueil. Les appareils apparaîtront ici une fois connectés.</string>
     <string name="select_dest_contacting">Communication avec %1$s\nCela peut prendre quelques secondes.</string>
