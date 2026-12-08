@@ -179,7 +179,10 @@ fun AppNavHost(
                     }
                     if (isValidIpAddress && validatedAddress != null) {
                         // It's a valid IP address
-                        ChatScreen(virtualAddress = validatedAddress)
+                        ChatScreen(
+                            virtualAddress = validatedAddress,
+                            onBackClick = { navController.popBackStack() },
+                        )
                     } else {
                         // Handle as conversation ID
                         ConversationChatScreen(

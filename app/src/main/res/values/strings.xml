@@ -93,13 +93,6 @@
     <string name="message_options">Open message options</string>
     <!-- Empty chat, peer offline. Nothing resends messages, so do not promise delivery. -->
     <string name="chat_peer_offline_hint">You can send messages again when the other device is back in range.</string>
-    <!--
-      Banner for sends that failed. Nothing resends them, so say where the message is
-      and what the user has to do. %1$s is the start of the newest undelivered message.
-      _many is only used for 2 or more, so it needs no plurals resource.
-    -->
-    <string name="chat_undelivered_one">Not delivered: \"%1$s\". It is saved on this phone only. Send it again when the other device is back in range.</string>
-    <string name="chat_undelivered_many">%1$d messages were not delivered. They are saved on this phone only. Send them again when the other device is back in range.</string>
 
     <!--
       User-facing error copy.
@@ -204,4 +197,20 @@
     <string name="help_log_part_component">WifiDirectManager: the part of the networking engine that handled the event.</string>
     <string name="help_log_part_address">169.254.33.215: the virtual mesh address of the device that logged it.</string>
     <string name="help_log_part_event">Wifi2pChannel initialized: what happened. Here, the Wi-Fi Direct (P2P) channel opened successfully.</string>
+    <!-- Chat screen -->
+    <string name="chat_send">Send</string>
+    <string name="chat_message_hint">Message</string>
+    <string name="chat_empty">No messages yet. Start a conversation!</string>
+    <string name="chat_peer_offline_banner">User is offline. Messages cannot be sent.</string>
+    <string name="chat_text_copied">Text copied to clipboard!</string>
+    <string name="chat_attach_file">Select a file to send</string>
+    <string name="chat_attachment">Attachment</string>
+    <string name="chat_status_online">Online</string>
+    <string name="chat_status_offline">Offline</string>
+    <string name="chat_unknown_user">Unknown User</string>
+    <string name="chat_sender_me">Me</string>
+    <string name="chat_date_today">Today</string>
+    <string name="chat_date_yesterday">Yesterday</string>
+    <string name="chat_jump_to_newest">Jump to newest message</string>
+    <string name="chat_not_delivered">Not delivered</string>
 </resources>

@@ -59,6 +59,7 @@
     <string name="search_nearby_devices">Rechercher des appareils à proximité</string>
     <string name="searching">Recherche en cours</string>
     <string name="cancel">Annuler</string>
+    <string name="back">Retour</string>
 
     <string name="elapsed_time">Temps écoulé</string>
 <string name="server_restart_complete">Redémarrage du serveur terminé</string>
@@ -68,6 +69,19 @@
     <string name="concurrency_reset">État de concurrence STA/AP réinitialisé -&gt; Inconnu</string>
     <string name="logs_copied">Journaux copiés !</string>
     <string name="chat_peer_offline_hint">Vous pourrez de nouveau envoyer des messages lorsque l’autre appareil sera à portée.</string>
-    <string name="chat_undelivered_one">Non remis : « %1$s ». Il est enregistré sur ce téléphone seulement. Renvoyez-le lorsque l’autre appareil sera à portée.</string>
-    <string name="chat_undelivered_many">%1$d messages n’ont pas été remis. Ils sont enregistrés sur ce téléphone seulement. Renvoyez-les lorsque l’autre appareil sera à portée.</string>
+    <string name="chat_send">Envoyer</string>
+    <string name="chat_message_hint">Message</string>
+    <string name="chat_empty">Aucun message pour l’instant. Lancez la conversation!</string>
+    <string name="chat_peer_offline_banner">L’utilisateur est hors ligne. Impossible d’envoyer des messages.</string>
+    <string name="chat_text_copied">Texte copié dans le presse-papiers!</string>
+    <string name="chat_attach_file">Choisir un fichier à envoyer</string>
+    <string name="chat_attachment">Pièce jointe</string>
+    <string name="chat_status_online">En ligne</string>
+    <string name="chat_status_offline">Hors ligne</string>
+    <string name="chat_unknown_user">Utilisateur inconnu</string>
+    <string name="chat_sender_me">Moi</string>
+    <string name="chat_date_today">Aujourd’hui</string>
+    <string name="chat_date_yesterday">Hier</string>
+    <string name="chat_jump_to_newest">Aller au message le plus récent</string>
+    <string name="chat_not_delivered">Non livré</string>
 </resources>

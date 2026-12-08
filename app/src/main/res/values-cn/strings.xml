@@ -44,6 +44,7 @@
     <string name="search_nearby_devices">搜索附近设备</string>
     <string name="searching">搜索中</string>
     <string name="cancel">取消</string>
+    <string name="back">返回</string>
 
     <string name="elapsed_time">耗时</string>
 
@@ -58,7 +59,20 @@
     <string name="server_restart_complete">服务器重启完成</string>
     <string name="concurrency_reset">已重置 STA/AP 并发状态 -&gt; 未知</string>
     <string name="chat_peer_offline_hint">对方设备回到范围内后，您可以再次发送消息。</string>
-    <string name="chat_undelivered_one">未送达：“%1$s”。该消息仅保存在本手机上。请在对方设备回到范围内后重新发送。</string>
-    <string name="chat_undelivered_many">%1$d 条消息未送达。这些消息仅保存在本手机上。请在对方设备回到范围内后重新发送。</string>
 
+    <string name="chat_send">发送</string>
+    <string name="chat_message_hint">消息</string>
+    <string name="chat_empty">还没有消息。开始聊天吧！</string>
+    <string name="chat_peer_offline_banner">对方不在线，无法发送消息。</string>
+    <string name="chat_text_copied">文本已复制到剪贴板！</string>
+    <string name="chat_attach_file">选择要发送的文件</string>
+    <string name="chat_attachment">附件</string>
+    <string name="chat_status_online">在线</string>
+    <string name="chat_status_offline">离线</string>
+    <string name="chat_unknown_user">未知用户</string>
+    <string name="chat_sender_me">我</string>
+    <string name="chat_date_today">今天</string>
+    <string name="chat_date_yesterday">昨天</string>
+    <string name="chat_jump_to_newest">跳到最新消息</string>
+    <string name="chat_not_delivered">未送达</string>
 </resources>

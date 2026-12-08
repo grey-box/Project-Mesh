@@ -36,9 +36,10 @@ data class ChatUiState(
     val peerName: String? = null,
     val isPeerOnline: Boolean = false,
     val messages: List<Message> = emptyList(),
-    // Texts of messages whose send failed since the last send. Not cleared when the
-    // peer comes back online: reconnecting does not deliver them.
-    val undelivered: List<String> = emptyList(),
+    // Send times (Message.dateReceived) of my messages whose send failed while this
+    // screen was open, so each one is marked in place. In memory only: leaving the chat
+    // forgets them. Not cleared when the peer comes back: reconnecting does not deliver.
+    val undelivered: Set<Long> = emptySet(),
 )
 
 class ChatScreenViewModel(
@@ -114,9 +115,6 @@ class ChatScreenViewModel(
     }
 
     fun sendChatMessage(message: String) {
-        // Cleared on the send, not on the next success: sends overlap, so the next
-        // success can belong to a different message than the failure being reported.
-        setState { copy(undelivered = emptyList()) }
         val sendTime = System.currentTimeMillis()
         val isOnline = DeviceStatusManager.isDeviceOnline(ipAddress)
 
@@ -136,7 +134,7 @@ class ChatScreenViewModel(
             }
 
             if (!isOnline) {
-                setState { copy(undelivered = undelivered + message) }
+                setState { copy(undelivered = undelivered + sendTime) }
                 return@launch
             }
             try {
@@ -147,13 +145,13 @@ class ChatScreenViewModel(
                         } ?: false
                     }
                 if (!delivered) {
-                    setState { copy(undelivered = undelivered + message) }
+                    setState { copy(undelivered = undelivered + sendTime) }
                     DeviceStatusManager.verifyDeviceStatus(ipAddress)
                 }
             } catch (e: Exception) {
                 // Class name only: socket exceptions carry the peer's address.
                 Timber.tag(TAG).w("Send failed: %s", e.javaClass.simpleName)
-                setState { copy(undelivered = undelivered + message) }
+                setState { copy(undelivered = undelivered + sendTime) }
             }
         }
     }

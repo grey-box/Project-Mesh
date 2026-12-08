@@ -19,19 +19,18 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.SignalWifiOff
-import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.runtime.remember
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,19 +67,40 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import com.greybox.projectmesh.R
 import org.kodein.di.compose.localDI
 import java.net.InetAddress
-import java.text.SimpleDateFormat
+import android.text.format.DateFormat
+import androidx.compose.ui.semantics.text
+import java.net.URI
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalConfiguration
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Date
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
 
 @Composable
 fun ChatScreen(
     virtualAddress: InetAddress,
+    onBackClick: () -> Unit,
     conversationId: String? = null,
     userName: String? = null,
     viewModel: ChatScreenViewModel =
@@ -113,6 +133,14 @@ fun ChatScreen(
     // message. As a bottomBar the Scaffold measures the row and insets the content by
     // its real height, whatever that turns out to be.
     MeshScreenScaffold(
+        topBar = {
+            ChatTopBar(
+                userName = userName ?: uiState.peerName ?: stringResource(R.string.chat_unknown_user),
+                isOnline = uiState.isPeerOnline,
+                userAddress = virtualAddress.hostAddress,
+                onBackClick = onBackClick,
+            )
+        },
         bottomBar = {
             Row(
                 modifier = Modifier
@@ -140,7 +168,7 @@ fun ChatScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.AttachFile,
-                        contentDescription = "Select a file to send"
+                        contentDescription = stringResource(R.string.chat_attach_file)
                     )
                 }
                 TextField(
@@ -156,26 +184,25 @@ fun ChatScreen(
                         textMessage = it
                     },
                     maxLines = 5,
+                    placeholder = { Text(stringResource(R.string.chat_message_hint)) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     enabled = uiState.isPeerOnline // disable text input when user is offline
                 )
-                // Sized to its own label, not weight(1f). As a fixed quarter of the row it
-                // was too narrow for the word at 200% text and split it ("Se / nd"). The
-                // text field takes whatever is left. At normal size the widths are within
-                // a few dp of the old 3:1 split. SC 1.4.4.
-                Button(onClick = {
-                    val message = textMessage.trimEnd()
-                    //val imgpath = "sdcard/padorubastard.jpg"//test image path
-                    //future implementation should implement file picker
-                    //val filepath = Uri.parse(imgpath)
-                    if(message.isNotEmpty()) {
-                        viewModel.sendChatMessage(message)
-                        // resets the text field
+                // An icon, not the word: it cannot split at 200% text the way "Se / nd"
+                // did, and the label still reaches TalkBack. Disabled while blank, so it
+                // never looks tappable and then does nothing.
+                FilledIconButton(
+                    onClick = {
+                        viewModel.sendChatMessage(textMessage.trimEnd())
                         textMessage = ""
-                    }
-                },
-                    enabled = uiState.isPeerOnline //disable button when user is offline
+                    },
+                    modifier = Modifier.size(MeshTheme.size.touchTargetMin),
+                    enabled = uiState.isPeerOnline && textMessage.isNotBlank(),
                 ) {
-                    Text(text = "Send")
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = stringResource(R.string.chat_send),
+                    )
                 }
             }
         }
@@ -185,38 +212,20 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-
-            //add a status bar at the top of the chat
-            UserStatusBar(
-                userName = userName ?: uiState.peerName ?: "Unknown User",
-                isOnline = uiState.isPeerOnline,
-                userAddress = virtualAddress.hostAddress
-            )
-
             // Show device status indicator
             if (!uiState.isPeerOnline) {
                 ChatErrorBanner(
                     icon = Icons.Default.SignalWifiOff,
-                    text = "User is offline. Messages cannot be sent.",
+                    text = stringResource(R.string.chat_peer_offline_banner),
                 )
             }
 
-            if (uiState.undelivered.isNotEmpty()) {
-                val count = uiState.undelivered.size
-                ChatErrorBanner(
-                    icon = Icons.Default.ErrorOutline,
-                    text = if (count == 1) {
-                        stringResource(
-                            R.string.chat_undelivered_one,
-                            undeliveredPreview(uiState.undelivered.last()),
-                        )
-                    } else {
-                        stringResource(R.string.chat_undelivered_many, count)
-                    },
-                )
-            }
-
-            DisplayAllMessages(uiState.messages, uiState.peerName, showOfflineHint = !uiState.isPeerOnline)
+            DisplayAllMessages(
+                messages = uiState.messages,
+                peerName = uiState.peerName,
+                showOfflineHint = !uiState.isPeerOnline,
+                undelivered = uiState.undelivered,
+            )
         }
     }
 }
@@ -265,95 +274,68 @@ private fun ChatErrorBanner(
     }
 }
 
-// Cut by code point, not by Char, so an emoji at the cut is not split in half.
-internal fun undeliveredPreview(
-    text: String,
-    maxCodePoints: Int = 40,
-): String =
-    if (text.codePointCount(0, text.length) <= maxCodePoints) {
-        text
-    } else {
-        text.substring(0, text.offsetByCodePoints(0, maxCodePoints)) + "…"
-    }
-
+/**
+ * A slim bar, as in other chat apps, in place of the large status card. A Row, not a
+ * TopAppBar: TopAppBar has a fixed height, and two lines of text in it clip at large
+ * font scales. This one grows with the text.
+ */
 @Composable
-fun UserStatusBar(
+fun ChatTopBar(
     userName: String,
     isOnline: Boolean,
-    userAddress: String
-){
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(MeshTheme.spacing.sm),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isOnline)
-                MeshTheme.colors.primaryContainer
-            else
-                MeshTheme.colors.surfaceVariant,
-            contentColor = if (isOnline)
-                MeshTheme.colors.onPrimaryContainer
-            else
-                MeshTheme.colors.onSurfaceVariant
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(MeshTheme.spacing.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            //User avatar/icon
-            // MeshAvatar also removes a latent crash: the old code called
-            // userName.first(), which throws on an empty name. The component falls back
-            // to "?" instead.
-            MeshAvatar(
-                name = userName,
-                size = MeshAvatarSize.Sm,
-                isOnline = isOnline,
-                showStatusDot = true
-            )
-
-            Spacer(modifier = Modifier.width(MeshTheme.spacing.md))
-
-            //User name and status
-            Column {
-                Text(
-                    text = userName,
-                    style = MeshTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    // Marked as a heading so TalkBack's "navigate by heading" gesture can
-                    // jump straight here. Without any headings in the app, the only way
-                    // to move around a screen was to swipe through every element in turn.
-                    // SC 1.3.1 (Info and Relationships).
-                    modifier = Modifier.semantics { heading() }
-                )
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+    userAddress: String,
+    onBackClick: () -> Unit,
+) {
+    Surface(color = MeshTheme.colors.surface) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = MeshTheme.spacing.xs, top = MeshTheme.spacing.md, bottom = MeshTheme.spacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Back is otherwise only the system gesture, which not every user finds. Larger
+                // than the 48dp floor: at 48dp in the top corner it was hard to hit.
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.size(MeshTheme.size.topBarAction),
                 ) {
-                    // The separate inline status dot that used to sit here is gone: the
-                    // avatar above now carries the status dot, and two dots 20dp apart
-                    // driven by one boolean is the same duplicate-indicator bug as the
-                    // twice-drawn unread badge in ConversationsHomeScreen. The word
-                    // "Online"/"Offline" still carries the state, and carries it to
-                    // screen readers too, which a coloured circle never did.
-                    Text(
-                        text = if (isOnline) "Online" else "Offline",
-                        style = MeshTheme.typography.bodySmall,
-                        color = MeshTheme.colors.onSurfaceVariant
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
                     )
-
-                    Spacer(modifier = Modifier.width(MeshTheme.spacing.md))
-
-                    // IP address
+                }
+                // MeshAvatar falls back to "?" on an empty name, where userName.first() threw.
+                MeshAvatar(
+                    name = userName,
+                    size = MeshAvatarSize.Md,
+                    isOnline = isOnline,
+                    showStatusDot = true,
+                )
+                Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
+                Column(modifier = Modifier.weight(1f).padding(end = MeshTheme.spacing.md)) {
                     Text(
-                        text = userAddress,
-                        style = MeshTheme.typography.labelSmall,
-                        color = MeshTheme.colors.onSurfaceVariant
+                        text = userName,
+                        style = MeshTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        // A heading, so TalkBack's "navigate by heading" gesture can jump
+                        // here. SC 1.3.1 (Info and Relationships).
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    // The word carries the online state for screen readers; the avatar's dot
+                    // alone would not.
+                    Text(
+                        text = stringResource(if (isOnline) R.string.chat_status_online else R.string.chat_status_offline) +
+                            " · " + userAddress,
+                        style = MeshTheme.typography.bodySmall,
+                        color = MeshTheme.colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
+            HorizontalDivider()
         }
     }
 }
@@ -363,31 +345,34 @@ fun DisplayAllMessages(
     messages: List<Message>,
     peerName: String? = null,
     showOfflineHint: Boolean = false,
+    undelivered: Set<Long> = emptySet(),
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val copyLabel = stringResource(R.string.copy_message)
     val optionsLabel = stringResource(R.string.message_options)
+    val copiedText = stringResource(R.string.chat_text_copied)
+    val me = stringResource(R.string.chat_sender_me)
 
-    //track if messages are showing:
-    val hasMessages = messages.isNotEmpty()
-
+    val rows = remember(messages) { chatRows(messages, ZoneId.systemDefault()) }
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val messageCount = messages.size
     var openedAtNewest by rememberSaveable { mutableStateOf(false) }
 
+    // Scroll targets are row indices, not message indices: date headers are rows too.
     LaunchedEffect(messageCount) {
         if (messageCount == 0) return@LaunchedEffect
-        val lastIndex = messageCount - 1
-        val newestIsMine = messages[lastIndex].sender == "Me"
+        val lastRow = rows.lastIndex
+        val newestIsMine = messages.last().sender == "Me"
         when {
             // First load: jump, do not animate through the whole history.
             !openedAtNewest -> {
-                listState.scrollToItem(lastIndex)
+                listState.scrollToItem(lastRow)
                 openedAtNewest = true
             }
             // My own message, or I was already reading the newest: follow it.
-            newestIsMine || listState.isNearEnd() -> listState.animateScrollToItem(lastIndex)
+            newestIsMine || listState.isNearEnd() -> listState.animateScrollToItem(lastRow)
             // Otherwise I am reading history. Leave the list alone.
         }
     }
@@ -404,68 +389,152 @@ fun DisplayAllMessages(
         }
     }
 
-    LazyColumn(state = listState) {
-        if (!hasMessages) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(MeshTheme.spacing.md),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "No messages yet. Start a conversation!",
-                        modifier = Modifier.padding(MeshTheme.spacing.md),
-                        style = MeshTheme.typography.bodyLarge
-                    )
-                    if (showOfflineHint) {
+    val showJump by remember { derivedStateOf { !listState.isNearEnd() } }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            if (messages.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(MeshTheme.spacing.md),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
                         Text(
-                            text = stringResource(R.string.chat_peer_offline_hint),
-                            modifier = Modifier.padding(horizontal = MeshTheme.spacing.md),
-                            style = MeshTheme.typography.bodyMedium,
-                            color = MeshTheme.colors.error
+                            text = stringResource(R.string.chat_empty),
+                            modifier = Modifier.padding(MeshTheme.spacing.md),
+                            style = MeshTheme.typography.bodyLarge,
                         )
+                        if (showOfflineHint) {
+                            Text(
+                                text = stringResource(R.string.chat_peer_offline_hint),
+                                modifier = Modifier.padding(horizontal = MeshTheme.spacing.md),
+                                style = MeshTheme.typography.bodyMedium,
+                                color = MeshTheme.colors.error,
+                            )
+                        }
+                    }
+                }
+            }
+
+            items(rows) { row ->
+                when (row) {
+                    is ChatRow.Day -> DayHeader(row.date)
+                    is ChatRow.Bubble -> {
+                        val chatMessage = row.message
+                        val sentBySelf = chatMessage.sender == "Me"
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // Tight inside a run from one sender, a full gap between runs.
+                                .padding(
+                                    start = MeshTheme.spacing.sm,
+                                    end = MeshTheme.spacing.sm,
+                                    top = if (row.startsGroup) MeshTheme.spacing.sm else MeshTheme.spacing.xs / 2,
+                                ),
+                            horizontalArrangement = if (sentBySelf) Arrangement.End else Arrangement.Start,
+                        ) {
+                            MessageBubble(
+                                chatMessage = chatMessage,
+                                sentBySelf = sentBySelf,
+                                messageContent = {
+                                    Text(
+                                        text = chatMessage.content,
+                                        // Plain Text rather than BasicText, so the colour
+                                        // comes from the bubble's onBubble* content token.
+                                        style = MeshTheme.typography.bodyLarge,
+                                    )
+                                },
+                                sender = if (sentBySelf) me else peerName ?: chatMessage.sender,
+                                modifier = Modifier,
+                                onCopy = {
+                                    clipboardManager.setText(AnnotatedString(chatMessage.content))
+                                    Toast.makeText(context, copiedText, Toast.LENGTH_SHORT).show()
+                                },
+                                copyLabel = copyLabel,
+                                optionsLabel = optionsLabel,
+                                endsGroup = row.endsGroup,
+                                notDelivered = sentBySelf && chatMessage.dateReceived in undelivered,
+                            )
+                        }
                     }
                 }
             }
         }
 
-        items(
-            items = messages
-        ){ chatMessage ->
-            val sender: String = if (chatMessage.sender == "Me") "Me" else peerName ?: chatMessage.sender
-
-            val sentBySelf = chatMessage.sender == "Me"
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = if (sentBySelf) Arrangement.End else Arrangement.Start
+        // Shown whenever the newest message is off screen, so a message that arrives
+        // while reading history (the list deliberately stays put) is one tap away.
+        if (showJump) {
+            SmallFloatingActionButton(
+                onClick = { scope.launch { listState.animateScrollToItem(rows.lastIndex) } },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(MeshTheme.spacing.md),
             ) {
-                MessageBubble(
-                    chatMessage = chatMessage,
-                    sentBySelf = sentBySelf,
-                    messageContent = {
-                        Text(
-                            text = chatMessage.content,
-                            // was textSize = 15, which sat between bodyMedium (14) and
-                            // bodyLarge (16). Message content is body text at the reading
-                            // size, so bodyLarge. Plain Text rather than BasicText, so
-                            // the colour comes from the bubble's onBubble* content token.
-                            style = MeshTheme.typography.bodyLarge
-                        )
-                    },
-                    sender = sender,
-                    modifier = Modifier,
-                    onCopy = {
-                        clipboardManager.setText(AnnotatedString(chatMessage.content))
-                        Toast.makeText(context, "Text copied to clipboard!", Toast.LENGTH_SHORT)
-                            .show()
-                    },
-                    copyLabel = copyLabel,
-                    optionsLabel = optionsLabel
+                Icon(
+                    imageVector = Icons.Default.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.chat_jump_to_newest),
                 )
             }
         }
     }
+}
+
+@Composable
+private fun DayHeader(date: LocalDate) {
+    val today = LocalDate.now()
+    val label = when (date) {
+        today -> stringResource(R.string.chat_date_today)
+        today.minusDays(1) -> stringResource(R.string.chat_date_yesterday)
+        else -> DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withLocale(LocalConfiguration.current.locales[0])
+            .format(date)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = MeshTheme.spacing.md, bottom = MeshTheme.spacing.xs),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MeshTheme.typography.labelMedium,
+            color = MeshTheme.colors.onSurfaceVariant,
+            // A heading, so TalkBack's heading navigation can jump between days.
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+/** One row of the chat list: a day header, or a message with its place in a run. */
+internal sealed interface ChatRow {
+    data class Day(val date: LocalDate) : ChatRow
+
+    /** A run is consecutive messages from one sender, on one day, a few minutes apart. */
+    data class Bubble(val message: Message, val startsGroup: Boolean, val endsGroup: Boolean) : ChatRow
+}
+
+private const val GROUP_GAP_MILLIS = 5 * 60 * 1000L
+
+/** Messages in display order, with a [ChatRow.Day] before the first message of each day. */
+internal fun chatRows(messages: List<Message>, zone: ZoneId): List<ChatRow> {
+    fun Message.day() = Instant.ofEpochMilli(dateReceived).atZone(zone).toLocalDate()
+    fun sameRun(a: Message, b: Message) =
+        a.sender == b.sender && a.day() == b.day() && b.dateReceived - a.dateReceived <= GROUP_GAP_MILLIS
+
+    val rows = mutableListOf<ChatRow>()
+    messages.forEachIndexed { i, message ->
+        val previous = messages.getOrNull(i - 1)
+        val next = messages.getOrNull(i + 1)
+        if (previous == null || previous.day() != message.day()) rows += ChatRow.Day(message.day())
+        rows += ChatRow.Bubble(
+            message = message,
+            startsGroup = previous == null || !sameRun(previous, message),
+            endsGroup = next == null || !sameRun(message, next),
+        )
+    }
+    return rows
 }
 
 // True when the last row, or the one before it, is on screen.
@@ -486,10 +555,13 @@ fun MessageBubble(
     // with Copy and a long press copies straight away.
     onCopy: (() -> Unit)? = null,
     copyLabel: String = "Copy",
-    optionsLabel: String = "Message options"
-){
+    optionsLabel: String = "Message options",
+    // The last bubble of a run gets a small corner on the sender's side, like a tail.
+    endsGroup: Boolean = true,
+    notDelivered: Boolean = false,
+) {
     var menuOpen by remember { mutableStateOf(false) }
-    ElevatedCard(
+    Card(
         // The old hardcoded cyan, with no content colour, measured about 1.9:1 in dark. Both
         // sides now use a paired container/content token, so the text colour can no
         // longer drift away from whatever the bubble is sitting on.
@@ -499,106 +571,133 @@ fun MessageBubble(
             contentColor = if (sentBySelf) MeshTheme.mesh.onBubbleSent
             else MeshTheme.mesh.onBubbleReceived
         ),
-        shape = MeshTheme.shapes.medium,
-        elevation = CardDefaults.elevatedCardElevation(
-            defaultElevation = MeshTheme.elevation.level1
-        ),
+        shape = when {
+            !endsGroup -> MeshTheme.shapes.large
+            sentBySelf -> MeshTheme.shapes.large.copy(bottomEnd = MeshTheme.shapes.extraSmall.bottomEnd)
+            else -> MeshTheme.shapes.large.copy(bottomStart = MeshTheme.shapes.extraSmall.bottomStart)
+        },
         modifier = modifier
-            .padding(MeshTheme.spacing.sm)
             .widthIn(max = MeshTheme.size.bubbleMaxWidth)
             // One focus stop per message instead of four. Unmerged, TalkBack stopped
             // separately on the sender, the body, the attachment name and the timestamp,
             // so reading a short conversation meant four swipes per message and the
             // timestamp arrived detached from the message it belonged to. Merged, the
             // bubble announces as "Ana, see you at six, 14:30". SC 1.3.1.
-            .semantics(mergeDescendants = true) { }
+            // The name is not drawn: every chat is one-to-one, so the side and colour
+            // show who sent it. It stays first in what TalkBack reads, which the side
+            // and colour cannot tell a screen reader user.
+            .semantics(mergeDescendants = true) { text = AnnotatedString(sender) }
     ) {
-      Box {
-        Column(
-            modifier = Modifier
-                .then(
-                    if (onCopy == null) Modifier
-                    else Modifier
-                        // Copy used to be long-press only, which shut out anyone who
-                        // cannot hold a steady press. A tap now opens a menu with a
-                        // visible Copy item, and long press still copies directly for
-                        // people who know it. Opening a menu by accident is harmless, so
-                        // a stray tap while scrolling costs nothing. Inside the card, so
-                        // the ripple is clipped to the bubble's shape. SC 2.1.1.
-                        .semantics {
-                            customActions = listOf(
-                                CustomAccessibilityAction(copyLabel) {
-                                    onCopy()
-                                    true
-                                }
+        Box {
+            Column(
+                modifier = Modifier
+                    .then(
+                        if (onCopy == null) Modifier
+                        else Modifier
+                            // Copy used to be long-press only, which shut out anyone who
+                            // cannot hold a steady press. A tap now opens a menu with a
+                            // visible Copy item, and long press still copies directly for
+                            // people who know it. Opening a menu by accident is harmless, so
+                            // a stray tap while scrolling costs nothing. Inside the card, so
+                            // the ripple is clipped to the bubble's shape. SC 2.1.1.
+                            .semantics {
+                                customActions = listOf(
+                                    CustomAccessibilityAction(copyLabel) {
+                                        onCopy()
+                                        true
+                                    }
+                                )
+                            }
+                            .combinedClickable(
+                                onClickLabel = optionsLabel,
+                                onClick = { menuOpen = true },
+                                onLongClick = onCopy
                             )
-                        }
-                        .combinedClickable(
-                            onClickLabel = optionsLabel,
-                            onClick = { menuOpen = true },
-                            onLongClick = onCopy
-                        )
-                )
-                .padding(MeshTheme.spacing.xs)
-        ) {
-            Text(
-                text = sender,
-                style = MeshTheme.typography.labelMedium
-            )
-
-            messageContent()
-            //ONLY SHOW FILE ATTACHMENT IF PRESENT
-            if (chatMessage.file != null) {
-                Spacer(modifier = Modifier.height(MeshTheme.spacing.xs))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            MeshTheme.colors.surfaceVariant.copy(alpha = 0.3f),
-                            MeshTheme.shapes.extraSmall
-                        )
-                        .padding(MeshTheme.spacing.xs),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.AttachFile,
-                        contentDescription = "File",
-                        // iconXs, not iconLg. The checklist says "the 32dp attachment
-                        // icon" but the literal in this file was 16dp, and page 05 defines
-                        // iconXs as exactly "attachment icon inside a message bubble".
-                        modifier = Modifier.size(MeshTheme.size.iconXs)
                     )
-                    Spacer(modifier = Modifier.width(MeshTheme.spacing.xs))
-                    Text(
-                        text = chatMessage.file.toString(),
-                        style = MeshTheme.typography.bodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    // Roomier than the old 4dp all round, which made bubbles look cramped.
+                    .padding(horizontal = MeshTheme.spacing.md, vertical = MeshTheme.spacing.sm)
+            ) {
+                messageContent()
+                //ONLY SHOW FILE ATTACHMENT IF PRESENT
+                if (chatMessage.file != null) {
+                    Spacer(modifier = Modifier.height(MeshTheme.spacing.xs))
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                MeshTheme.colors.surfaceVariant.copy(alpha = 0.3f),
+                                MeshTheme.shapes.extraSmall
+                            )
+                            .padding(MeshTheme.spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AttachFile,
+                            contentDescription = stringResource(R.string.chat_attachment),
+                            // iconXs, not iconLg. The checklist says "the 32dp attachment
+                            // icon" but the literal in this file was 16dp, and page 05 defines
+                            // iconXs as exactly "attachment icon inside a message bubble".
+                            modifier = Modifier.size(MeshTheme.size.iconXs)
+                        )
+                        Spacer(modifier = Modifier.width(MeshTheme.spacing.xs))
+                        Text(
+                            text = attachmentName(chatMessage.file) ?: stringResource(R.string.chat_attachment),
+                            style = MeshTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                // Adding timestamp to bottom right of message bubble
+                // align, not a fillMaxWidth row: filling would stretch every bubble to the cap.
+                Text(
+                    // The phone's own 12/24-hour setting, not a fixed "HH:mm".
+                    text = DateFormat.getTimeFormat(LocalContext.current).format(Date(chatMessage.dateReceived)),
+                    style = MeshTheme.typography.labelSmall,
+                    // Lighter, not smaller: 11sp is already the floor.
+                    fontWeight = FontWeight.Normal,
+                    modifier = Modifier.align(Alignment.End).padding(top = MeshTheme.spacing.xs),
+                )
+                if (notDelivered) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            // Polite live region: a failed send is announced, as the
+                            // banner it replaces was. SC 4.1.3.
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(MeshTheme.size.iconXs),
+                        )
+                        Spacer(modifier = Modifier.width(MeshTheme.spacing.xs))
+                        Text(
+                            text = stringResource(R.string.chat_not_delivered),
+                            style = MeshTheme.typography.labelSmall,
+                        )
+                    }
+                }
+            }
+            if (onCopy != null) {
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(copyLabel) },
+                        onClick = {
+                            menuOpen = false
+                            onCopy()
+                        }
                     )
                 }
             }
-            // Adding timestamp to bottom right of message bubble
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                Text(
-                    text = SimpleDateFormat("HH:mm").format(Date(chatMessage.dateReceived)),
-                    style = MeshTheme.typography.labelSmall
-                )
-            }
         }
-        if (onCopy != null) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(copyLabel) },
-                    onClick = {
-                        menuOpen = false
-                        onCopy()
-                    }
-                )
-            }
-        }
-      }
     }
 }
+
+/**
+ * The last path segment of an attachment, or null when the URI has none (an opaque or
+ * content URI from the other phone). The raw URI is never shown: it is meaningless here
+ * and can carry the sender's storage path.
+ */
+internal fun attachmentName(file: URI?): String? =
+    file?.path?.substringAfterLast('/')?.takeIf { it.isNotBlank() }

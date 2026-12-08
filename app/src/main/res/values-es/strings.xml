@@ -44,6 +44,7 @@
     <string name="search_nearby_devices">Buscar dispositivos cercanos</string>
     <string name="searching">Buscando</string>
     <string name="cancel">Cancelar</string>
+    <string name="back">Atrás</string>
 
     <string name="elapsed_time">Tiempo transcurrido</string>
 
@@ -59,6 +60,19 @@
 
     <string name="server_restart_complete">Reinicio del servidor completado</string>
     <string name="chat_peer_offline_hint">Se podrán enviar mensajes de nuevo cuando el otro dispositivo vuelva a estar al alcance.</string>
-    <string name="chat_undelivered_one">No entregado: «%1$s». Solo está guardado en este teléfono. Se puede volver a enviar cuando el otro dispositivo esté al alcance.</string>
-    <string name="chat_undelivered_many">%1$d mensajes no se entregaron. Solo están guardados en este teléfono. Se pueden volver a enviar cuando el otro dispositivo esté al alcance.</string>
+    <string name="chat_send">Enviar</string>
+    <string name="chat_message_hint">Mensaje</string>
+    <string name="chat_empty">Aún no hay mensajes. ¡Inicia una conversación!</string>
+    <string name="chat_peer_offline_banner">El usuario está desconectado. No se pueden enviar mensajes.</string>
+    <string name="chat_text_copied">¡Texto copiado al portapapeles!</string>
+    <string name="chat_attach_file">Selecciona un archivo para enviar</string>
+    <string name="chat_attachment">Archivo adjunto</string>
+    <string name="chat_status_online">En línea</string>
+    <string name="chat_status_offline">Desconectado</string>
+    <string name="chat_unknown_user">Usuario desconocido</string>
+    <string name="chat_sender_me">Yo</string>
+    <string name="chat_date_today">Hoy</string>
+    <string name="chat_date_yesterday">Ayer</string>
+    <string name="chat_jump_to_newest">Ir al mensaje más reciente</string>
+    <string name="chat_not_delivered">No entregado</string>
 </resources>

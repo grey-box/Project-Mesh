@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 val MeshShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),   // attachment chip inside a bubble
     small = RoundedCornerShape(8.dp),        // log rows
-    medium = RoundedCornerShape(12.dp),      // DEFAULT: cards and message bubbles
-    large = RoundedCornerShape(16.dp),       // sheets and dialogs
+    medium = RoundedCornerShape(12.dp),      // DEFAULT: cards
+    large = RoundedCornerShape(16.dp),       // message bubbles, sheets and dialogs
     extraLarge = RoundedCornerShape(28.dp),  // full-screen sheets
 )
