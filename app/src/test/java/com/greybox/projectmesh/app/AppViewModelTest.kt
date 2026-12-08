@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -59,46 +60,59 @@ fun `text size seeds from repository and follows later changes`() =
         assertEquals(TextSizeOption.SMALL, vm.state.value.textSize)
     }
 
-@Test
-fun `hostile conversation id falls back to Home and never reaches saved state`() {
-    val handle = SavedStateHandle()
-    val vm = buildVm(savedStateHandle = handle)
-    vm.applyDeepLink(DeepLink.OpenConversation("a/b"))
-    assertEquals(BottomNavItem.Home.route, vm.state.value.startDestination)
-    assertEquals(BottomNavItem.Home.route, handle.get<String>("startDestination"))
-    assertEquals(true, handle.get<Boolean>("deepLinkHandled"))  // consumed even though invalid
-}
-@Test
-fun `valid ip deep link opens live chat route`() {
-    val vm = buildVm()
-    vm.applyDeepLink(DeepLink.OpenChat("192.168.0.99"))
-    assertEquals("chatScreen/192.168.0.99", vm.state.value.startDestination)
-}
+    @Test
+    fun `hostile conversation id falls back to Home and never reaches saved state`() {
+        val handle = SavedStateHandle()
+        val vm = buildVm(savedStateHandle = handle)
+        vm.applyDeepLink(DeepLink.OpenConversation("a/b"))
+        assertEquals(BottomNavItem.Home.route, vm.state.value.startDestination)
+        assertEquals(BottomNavItem.Home.route, handle.get<String>("startDestination"))
+        assertEquals(true, handle.get<Boolean>("deepLinkHandled")) // consumed even though invalid
+        assertNull(vm.state.value.pendingChatRoute)
+    }
 
-@Test
-fun `invalid ip deep link falls back to Home`() {
-    val vm = buildVm()
-    vm.applyDeepLink(DeepLink.OpenChat("not-an-ip"))
-    assertEquals(BottomNavItem.Home.route, vm.state.value.startDestination)
-}
+    @Test
+    fun `valid ip deep link opens live chat route`() {
+        val vm = buildVm()
+        vm.applyDeepLink(DeepLink.OpenChat("192.168.0.99"))
+        assertEquals("chatScreen/192.168.0.99", vm.state.value.pendingChatRoute)
+    }
 
-@Test
-fun `valid conversation id opens stored chat route`() {
-    val vm = buildVm()
-    vm.applyDeepLink(DeepLink.OpenConversation("local-user-offline-test-device-uuid"))
-    assertEquals(
-        "chatScreen/local-user-offline-test-device-uuid",
-        vm.state.value.startDestination,
-    )
-}
+    @Test
+    fun `invalid ip deep link falls back to Home`() {
+        val vm = buildVm()
+        vm.applyDeepLink(DeepLink.OpenChat("not-an-ip"))
+        assertEquals(BottomNavItem.Home.route, vm.state.value.startDestination)
+        assertNull(vm.state.value.pendingChatRoute)
+    }
 
-@Test
-fun `deep link is consumed once - a later link is ignored`() {
-    val vm = buildVm()
-    vm.applyDeepLink(DeepLink.OpenChat("192.168.0.99"))
-    vm.applyDeepLink(DeepLink.OpenReceive)
-    assertEquals("chatScreen/192.168.0.99", vm.state.value.startDestination)
-}
+    @Test
+    fun `valid conversation id opens stored chat route`() {
+        val vm = buildVm()
+        vm.applyDeepLink(DeepLink.OpenConversation("local-user-offline-test-device-uuid"))
+        assertEquals(
+            "chatScreen/local-user-offline-test-device-uuid",
+            vm.state.value.pendingChatRoute,
+        )
+    }
+
+    @Test
+    fun `deep link is consumed once - a later link is ignored`() {
+        val vm = buildVm()
+        vm.applyDeepLink(DeepLink.OpenChat("192.168.0.99"))
+        vm.applyDeepLink(DeepLink.OpenReceive)
+        assertEquals(BottomNavItem.Chat.route, vm.state.value.startDestination)
+        assertEquals("chatScreen/192.168.0.99", vm.state.value.pendingChatRoute)
+    }
+
+    @Test
+    fun `opening the chat clears the pending route and keeps the Chat tab as start`() {
+        val vm = buildVm()
+        vm.applyDeepLink(DeepLink.OpenChat("192.168.0.99"))
+        vm.onChatRouteOpened()
+        assertNull(vm.state.value.pendingChatRoute)
+        assertEquals(BottomNavItem.Chat.route, vm.state.value.startDestination)
+    }
 
 @Test
 fun `deep link already handled before recreate is ignored`() {
@@ -118,6 +132,23 @@ fun `null deep link keeps current destination but still consumes`() {
     assertEquals(before, vm.state.value.startDestination)
     assertEquals(true, handle.get<Boolean>("deepLinkHandled"))
 }
+
+    // NavHost on navigation 2.7.7 cannot start on a filled route such as chatScreen/<id>:
+    // it drops the argument (the "Missing address parameter" screen), and the bottom bar's
+    // findStartDestination() then throws on the next tab tap. Chat links must start on a tab.
+    @Test
+    fun `chat deep links start on the Chat tab, never on a filled chat route`() {
+        listOf(
+            DeepLink.OpenChat("192.168.0.99"),
+            DeepLink.OpenConversation("local-user-test-device-uuid"),
+        ).forEach { link ->
+            val handle = SavedStateHandle()
+            val vm = buildVm(savedStateHandle = handle)
+            vm.applyDeepLink(link)
+            assertEquals("$link", BottomNavItem.Chat.route, vm.state.value.startDestination)
+            assertEquals("$link", BottomNavItem.Chat.route, handle.get<String>("startDestination"))
+        }
+    }
 
 @Test
 fun `completeOnboarding sets hasRunBefore through the repository`() =

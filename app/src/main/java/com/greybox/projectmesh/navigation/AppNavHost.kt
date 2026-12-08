@@ -49,7 +49,9 @@ const val HOW_MESH_WORKS_ROUTE = "how_mesh_works"
 fun AppNavHost(
     di: DI,
     startDestination: String,
-    onScreenChanged: (String) -> Unit,         
+    pendingChatRoute: String?,
+    onChatRouteOpened: () -> Unit,
+    onScreenChanged: (String) -> Unit,
 ) = withDI(di)
 {
     val navController = rememberNavController()
@@ -190,6 +192,14 @@ fun AppNavHost(
                         )
                     }
                 }
+            }
+        }
+        // After NavHost, inside the same lambda: NavHost sets the graph while it composes,
+        // and navigate() before that throws.
+        LaunchedEffect(pendingChatRoute) {
+            pendingChatRoute?.let { route ->
+                navController.navigate(route)
+                onChatRouteOpened()
             }
         }
     }
