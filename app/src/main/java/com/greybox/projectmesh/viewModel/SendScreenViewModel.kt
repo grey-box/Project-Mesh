@@ -1,51 +1,62 @@
 package com.greybox.projectmesh.viewModel
 
-import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.greybox.projectmesh.arch.StateViewModel
 import com.greybox.projectmesh.server.AppServer
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import com.greybox.projectmesh.user.UserRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kodein.di.DI
+import org.kodein.di.DIAware
 import org.kodein.di.instance
 
-data class SendScreenModel(
-    val outgoingTransfers: List<AppServer.OutgoingTransferInfo> = emptyList()
+@Immutable
+data class SendUiState(
+    val outgoingTransfers: List<AppServer.OutgoingTransferInfo> = emptyList(),
+    // Keyed by host address. A missing entry means the name is not known yet.
+    val recipientNames: Map<String, String> = emptyMap(),
 )
 
 class SendScreenViewModel(
     di: DI,
     savedStateHandle: SavedStateHandle,
-    private val onSwitchToSelectDestNode: (List<Uri>) -> Unit
-): ViewModel() {
-    // _uiState will be updated whenever there is a change in the UI state
-    private val _uiState = MutableStateFlow(SendScreenModel())
-    // uiState is a read-only property that shows the current UI state
-    val uiState: Flow<SendScreenModel> = _uiState.asStateFlow()
-    private val appServer: AppServer by di.instance()
+) : StateViewModel<SendUiState>(SendUiState()),
+    DIAware {
+    override val di = di
+    private val appServer: AppServer by instance()
+    private val userRepository: UserRepository by instance()
 
     init {
-        viewModelScope.launch{
-            appServer.outgoingTransfers.collect{
-                _uiState.update { prev ->
-                    prev.copy(
-                        outgoingTransfers = it
-                    )
-                }
+        appServer.outgoingTransfers
+            .onEach { transfers -> setState { copy(outgoingTransfers = transfers) } }
+            .launchIn(viewModelScope)
+        // Separate collector so a slow name lookup never holds back progress updates.
+        appServer.outgoingTransfers
+            .map { transfers -> transfers.mapNotNull { it.toHost.hostAddress }.toSet() }
+            // Progress updates re-emit the list many times per second; look names up
+            // only when the set of recipients changes.
+            .distinctUntilChanged()
+            .map { hosts -> lookUpNames(hosts) }
+            .onEach { names -> setState { copy(recipientNames = names) } }
+            .launchIn(viewModelScope)
+    }
 
-            }
+    private suspend fun lookUpNames(hosts: Set<String>): Map<String, String> =
+        withContext(Dispatchers.IO) {
+            hosts
+                .mapNotNull { host ->
+                    userRepository.getUserByIp(host)?.name?.let { name -> host to name }
+                }.toMap()
         }
-    }
 
-    fun onFileChosen(uris: List<Uri>){//Can we copy this to the Chat screen model?
-        onSwitchToSelectDestNode(uris)
-    }
-
-    fun onDelete(transfer: AppServer.OutgoingTransferInfo){
+    fun onDelete(transfer: AppServer.OutgoingTransferInfo) {
         viewModelScope.launch {
             appServer.removeOutgoingTransfer(transfer.id)
         }
