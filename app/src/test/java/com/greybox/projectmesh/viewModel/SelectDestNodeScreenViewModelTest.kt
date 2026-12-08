@@ -15,14 +15,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.kodein.di.DI
@@ -44,7 +42,6 @@ class SelectDestNodeScreenViewModelTest {
     private val nodeState = MutableStateFlow(LocalNodeState())
     private val node: AndroidVirtualNode = mockk { every { state } returns nodeState }
     private val server = mockk<AppServer>()
-    private var popBackCount = 0
     private lateinit var viewModel: SelectDestNodeScreenViewModel
 
     private fun buildVm(uris: List<Uri> = listOf(firstUri, secondUri)): SelectDestNodeScreenViewModel {
@@ -53,7 +50,7 @@ class SelectDestNodeScreenViewModelTest {
                 bind<AndroidVirtualNode>() with singleton { node }
                 bind<AppServer>() with singleton { server }
             }
-        return SelectDestNodeScreenViewModel(di, SavedStateHandle(), uris) { popBackCount++ }
+        return SelectDestNodeScreenViewModel(di, SavedStateHandle(), uris)
             .also { viewModel = it }
     }
 
@@ -79,7 +76,7 @@ class SelectDestNodeScreenViewModelTest {
             nodeState.value = LocalNodeState(originatorMessages = mapOf(peer to message))
             runCurrent()
 
-            assertEquals(mapOf(peer to message), viewModel.uiState.first().allNodes)
+            assertEquals(mapOf(peer to message), viewModel.state.value.allNodes)
         }
 
     @Test
@@ -88,11 +85,11 @@ class SelectDestNodeScreenViewModelTest {
             buildVm()
             runCurrent()
 
-            assertNull(viewModel.uiState.first().contactingInProgressDevice)
+            assertEquals(SelectDestPhase.Choosing, viewModel.state.value.phase)
         }
 
     @Test
-    fun `choosing a receiver sends every file to it and pops back once`() =
+    fun `choosing a receiver sends every file to it and then marks the send done`() =
         runTest(mainDispatcherRule.dispatcher, timeout = 5.seconds) {
             every { server.addOutgoingTransfer(any(), any(), any()) } returns mockk()
             buildVm()
@@ -102,15 +99,15 @@ class SelectDestNodeScreenViewModelTest {
 
             viewModel.onClickReceiver(peer)
 
-            assertEquals("192.168.0.5", viewModel.uiState.first().contactingInProgressDevice)
+            assertEquals(SelectDestPhase.Contacting("192.168.0.5"), viewModel.state.value.phase)
             awaitSendJobs(existing)
             verify(exactly = 1) { server.addOutgoingTransfer(firstUri, peerInet, any()) }
             verify(exactly = 1) { server.addOutgoingTransfer(secondUri, peerInet, any()) }
-            assertEquals(1, popBackCount)
+            assertEquals(SelectDestPhase.Sent("192.168.0.5"), viewModel.state.value.phase)
         }
 
     @Test
-    fun `one file sent is enough to pop back`() =
+    fun `one file sent is enough to mark the send done`() =
         runTest(mainDispatcherRule.dispatcher, timeout = 5.seconds) {
             every { server.addOutgoingTransfer(firstUri, any(), any()) } throws IllegalStateException()
             every { server.addOutgoingTransfer(secondUri, any(), any()) } returns mockk()
@@ -122,7 +119,7 @@ class SelectDestNodeScreenViewModelTest {
             viewModel.onClickReceiver(peer)
             awaitSendJobs(existing)
 
-            assertEquals(1, popBackCount)
+            assertEquals(SelectDestPhase.Sent("192.168.0.5"), viewModel.state.value.phase)
         }
 
     @Test
@@ -137,7 +134,6 @@ class SelectDestNodeScreenViewModelTest {
             viewModel.onClickReceiver(peer)
             awaitSendJobs(existing)
 
-            assertEquals(0, popBackCount)
-            assertEquals("192.168.0.5", viewModel.uiState.first().contactingInProgressDevice)
+            assertEquals(SelectDestPhase.Contacting("192.168.0.5"), viewModel.state.value.phase)
         }
 }
