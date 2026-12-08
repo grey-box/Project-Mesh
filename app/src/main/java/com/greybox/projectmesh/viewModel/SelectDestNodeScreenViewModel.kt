@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.arch.StateViewModel
 import com.greybox.projectmesh.server.AppServer
+import com.greybox.projectmesh.user.UserRepository
 import com.ustadmobile.meshrabiya.ext.addressToByteArray
 import com.ustadmobile.meshrabiya.ext.addressToDotNotation
 import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
@@ -39,6 +40,8 @@ sealed interface SelectDestPhase {
 data class SelectDestNodeUiState(
     val allNodes: Map<Int, VirtualNode.LastOriginatorMessage> = emptyMap(),
     val phase: SelectDestPhase = SelectDestPhase.Choosing,
+    // Keyed by IP address. A missing entry means the name is not known yet.
+    val deviceNames: Map<String, String> = emptyMap(),
 )
 
 class SelectDestNodeScreenViewModel(
@@ -50,10 +53,15 @@ class SelectDestNodeScreenViewModel(
     override val di = di
     private val appServer: AppServer by instance()
     private val node: AndroidVirtualNode by instance()
+    private val userRepository: UserRepository by instance()
 
     init {
         node.state
             .onEach { nodeState -> setState { copy(allNodes = nodeState.originatorMessages) } }
+            .launchIn(viewModelScope)
+        userRepository
+            .connectedUserNames()
+            .onEach { names -> setState { copy(deviceNames = names) } }
             .launchIn(viewModelScope)
     }
 

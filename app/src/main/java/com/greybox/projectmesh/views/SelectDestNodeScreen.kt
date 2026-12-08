@@ -26,6 +26,7 @@ import com.greybox.projectmesh.viewModel.SelectDestPhase
 import org.kodein.di.compose.localDI
 import com.greybox.projectmesh.extension.WifiListItem
 import com.greybox.projectmesh.ui.theme.MeshTheme
+import com.ustadmobile.meshrabiya.ext.addressToDotNotation
 @Composable
 fun SelectDestNodeScreen(
     uris: List<Uri>,
@@ -89,6 +90,7 @@ fun DisplayAllNodesToSelect(
                 WifiListItem(
                     wifiAddress = entry.key,
                     wifiEntry = entry.value,
+                    name = uiState.deviceNames[entry.key.addressToDotNotation()],
                     onClick = {
                         onClickReceiver(entry.key)
                     }

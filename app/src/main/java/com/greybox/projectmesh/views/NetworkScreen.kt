@@ -35,6 +35,7 @@ fun NetworkScreen(
             WifiListItem(
                 wifiAddress = node.address,
                 wifiEntry = node.entry,
+                name = uiState.deviceNames[node.ipAddress],
                 onClick = { ipAddress ->
                     viewModel.onNodeClicked(ipAddress)
                     // Navigation stays in the UI layer

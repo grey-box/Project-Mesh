@@ -7,6 +7,7 @@ import com.greybox.projectmesh.DeviceStatusManager
 import com.greybox.projectmesh.arch.StateViewModel
 import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testing.TestDeviceEntry
+import com.greybox.projectmesh.user.UserRepository
 import com.ustadmobile.meshrabiya.ext.addressToByteArray
 import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
 import com.ustadmobile.meshrabiya.vnet.LocalNodeState
@@ -32,6 +33,8 @@ data class NodeItem(
 data class NetworkUiState(
     val nodes: List<NodeItem> = emptyList(),
     val connectingSsid: String? = null,
+    // Keyed by IP address. A missing entry means the name is not known yet.
+    val deviceNames: Map<String, String> = emptyMap(),
 )
 
 class NetworkScreenViewModel(
@@ -43,6 +46,7 @@ class NetworkScreenViewModel(
     override val di = di
     private val node: AndroidVirtualNode by instance()
     private val appServer: AppServer by instance()
+    private val userRepository: UserRepository by instance()
 
     // Behavior preserved from the legacy VM: the test device is always shown.
     // TODO(bug): this is injected in production builds too.
@@ -58,6 +62,10 @@ class NetworkScreenViewModel(
                 setState { withNodeState(nodeState) }
                 markNodesOnline()
             }
+            .launchIn(viewModelScope)
+        userRepository
+            .connectedUserNames()
+            .onEach { names -> setState { copy(deviceNames = names) } }
             .launchIn(viewModelScope)
     }
 

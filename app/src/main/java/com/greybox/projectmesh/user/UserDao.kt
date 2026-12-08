@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface UserDao {
@@ -24,6 +25,9 @@ interface UserDao {
     suspend fun getUserByIp(ip: String): UserEntity?
     @Query("SELECT * FROM users WHERE address IS NOT NULL")
     suspend fun getAllConnectedUsers(): List<UserEntity>
+
+    @Query("SELECT * FROM users WHERE address IS NOT NULL")
+    fun observeConnectedUsers(): Flow<List<UserEntity>>
 
     @Query("SELECT * FROM users")
     suspend fun getAllUsers(): List<UserEntity>

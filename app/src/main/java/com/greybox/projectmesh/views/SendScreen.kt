@@ -179,7 +179,7 @@ fun DisplayAllPendingTransfers(
                                     val byteTransferred: Int = transfer.transferred
                                     val byteSize: Int = transfer.size
                                     val toHostAddress = transfer.toHost.hostAddress
-                                    val deviceName = toHostAddress?.let { uiState.recipientNames[it] }
+                                    val deviceName = toHostAddress?.let { uiState.deviceNames[it] }
                                     if (deviceName != null) {
                                         Text("To: ${deviceName} (${toHostAddress})")
                                     } else {

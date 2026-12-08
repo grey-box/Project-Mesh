@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testutil.MainDispatcherRule
+import com.greybox.projectmesh.user.UserRepository
 import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
 import com.ustadmobile.meshrabiya.vnet.LocalNodeState
 import com.ustadmobile.meshrabiya.vnet.VirtualNode
@@ -42,6 +43,8 @@ class SelectDestNodeScreenViewModelTest {
     private val nodeState = MutableStateFlow(LocalNodeState())
     private val node: AndroidVirtualNode = mockk { every { state } returns nodeState }
     private val server = mockk<AppServer>()
+    private val names = MutableStateFlow(emptyMap<String, String>())
+    private val users: UserRepository = mockk { every { connectedUserNames() } returns names }
     private lateinit var viewModel: SelectDestNodeScreenViewModel
 
     private fun buildVm(uris: List<Uri> = listOf(firstUri, secondUri)): SelectDestNodeScreenViewModel {
@@ -49,6 +52,7 @@ class SelectDestNodeScreenViewModelTest {
             DI {
                 bind<AndroidVirtualNode>() with singleton { node }
                 bind<AppServer>() with singleton { server }
+                bind<UserRepository>() with singleton { users }
             }
         return SelectDestNodeScreenViewModel(di, SavedStateHandle(), uris)
             .also { viewModel = it }
@@ -135,5 +139,17 @@ class SelectDestNodeScreenViewModelTest {
             awaitSendJobs(existing)
 
             assertEquals(SelectDestPhase.Contacting("192.168.0.5"), viewModel.state.value.phase)
+        }
+
+    @Test
+    fun `device names follow the user repository`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            buildVm()
+            runCurrent()
+
+            names.value = mapOf("192.168.0.5" to "Pixel")
+            runCurrent()
+
+            assertEquals(mapOf("192.168.0.5" to "Pixel"), viewModel.state.value.deviceNames)
         }
 }
