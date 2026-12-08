@@ -55,6 +55,7 @@ fun ConversationChatScreen(
         is ConversationChatUiState.Loaded ->
             ChatScreen(
                 virtualAddress = state.virtualAddress,
+                onBackClick = onBackClick,
                 conversationId = conversationId,
                 userName = state.conversation.userName,
             )

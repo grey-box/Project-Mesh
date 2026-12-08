@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 @Immutable
 data class MeshElevation(
     val level0: Dp = 0.dp,  // flat surfaces
-    val level1: Dp = 1.dp,  // resting cards, message bubbles
+    val level1: Dp = 1.dp,  // resting cards
     val level2: Dp = 3.dp,  // raised cards
     val level3: Dp = 6.dp,  // dialogs, pressed buttons
 )

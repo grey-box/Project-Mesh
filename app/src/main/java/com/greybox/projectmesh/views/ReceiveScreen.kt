@@ -7,15 +7,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Icon
@@ -45,6 +41,15 @@ import org.kodein.di.compose.localDI
 import androidx.compose.material3.HorizontalDivider
 import com.greybox.projectmesh.BuildConfig
 import com.greybox.projectmesh.ui.theme.MeshTheme
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.greybox.projectmesh.components.MeshEmptyState
 
 @Composable
 fun ReceiveScreen(
@@ -120,6 +125,41 @@ fun ReceiveScreen(
             }
         }
     }
+    if (uiState.incomingTransfers.isEmpty()) {
+        MeshEmptyState(
+            icon = Icons.Default.Download,
+            title = stringResource(R.string.receive_empty_title),
+            body = stringResource(R.string.receive_empty_body),
+        )
+        return
+    }
+
+    // Delete removes the file from the phone and cannot be undone, and the button sits
+    // beside Download, so it asks first.
+    var pendingDelete by remember { mutableStateOf<AppServer.IncomingTransferInfo?>(null) }
+    pendingDelete?.let { transfer ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete_file_title)) },
+            text = { Text(stringResource(R.string.delete_file_body, transfer.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.onDelete(transfer)
+                        pendingDelete = null
+                    },
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(
             items = uiState.incomingTransfers,
@@ -139,21 +179,24 @@ fun ReceiveScreen(
                         val fromHostAddress = transfer.fromHost.hostAddress
                         Text(stringResource(id = R.string.from) + ":")
                         Text("${transfer.deviceName}(${fromHostAddress})")
-                        Text(stringResource(id = R.string.status) + ": ${transfer.status}")
+                        Text(stringResource(id = R.string.status) + ": " + transferStatusLabel(transfer.status))
                         Text(autoConvertByte(transfer.transferred) + "/" + autoConvertByte(transfer.size))
+                        TransferProgress(transfer.status, transfer.transferred, transfer.size)
                         if(transfer.status == AppServer.Status.COMPLETED){
                             Text(stringResource(id = R.string.elapsed_time) + ": ${autoConvertMS(transfer.transferTime)}")
                         }
                         if(transfer.status == AppServer.Status.PENDING){
-                            Row{
-                                IconButton(onClick = { viewModel.onAccept(transfer) },
-                                    modifier = Modifier.width(MeshTheme.size.buttonMinWidth)) {
-                                    Icon(Icons.Default.CheckCircle, contentDescription = "Accept")
+                            // Labelled buttons, not two bare icons: this is the one
+                            // decision the screen asks for.
+                            Row(
+                                modifier = Modifier.padding(top = MeshTheme.spacing.sm),
+                                horizontalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm),
+                            ) {
+                                Button(onClick = { viewModel.onAccept(transfer) }) {
+                                    Text(stringResource(R.string.accept))
                                 }
-                                Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
-                                IconButton(onClick = { viewModel.onDecline(transfer) },
-                                    modifier = Modifier.width(MeshTheme.size.buttonMinWidth)) {
-                                    Icon(Icons.Default.Cancel, contentDescription = "Decline")
+                                OutlinedButton(onClick = { viewModel.onDecline(transfer) }) {
+                                    Text(stringResource(R.string.decline))
                                 }
                             }
                         }
@@ -165,11 +208,11 @@ fun ReceiveScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm) // Space between buttons
                         ){
-                            IconButton(onClick = { viewModel.onDelete(transfer) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete")
+                            IconButton(onClick = { pendingDelete = transfer }) {
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
                             }
                             IconButton(onClick = { viewModel.onDownload(transfer) }) {
-                                Icon(Icons.Default.Download, contentDescription = "Download")
+                                Icon(Icons.Default.Download, contentDescription = stringResource(R.string.download))
                             }
                         }
                     }
@@ -177,8 +220,8 @@ fun ReceiveScreen(
                         Row (
                             verticalAlignment = Alignment.CenterVertically
                         ){
-                            IconButton(onClick = { viewModel.onDelete(transfer) }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete")
+                            IconButton(onClick = { pendingDelete = transfer }) {
+                                Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.delete))
                             }
                         }
                     }

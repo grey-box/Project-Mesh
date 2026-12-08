@@ -18,8 +18,8 @@ data class MeshSize(
     val iconEmptyState: Dp = 72.dp,  // empty-state illustration
 
     // Avatars (MeshAvatar picks the initial's text style from these)
-    val avatarSm: Dp = 40.dp,        // UserStatusBar in ChatScreen -> titleMedium initial
-    val avatarMd: Dp = 48.dp,        // ConversationItem -> titleLarge initial
+    val avatarSm: Dp = 40.dp,        // compact rows -> titleMedium initial
+    val avatarMd: Dp = 48.dp,        // ConversationItem, ChatTopBar -> titleLarge initial
 
     // Status dots (named by context, both sizes are intentional)
     val statusDot: Dp = 12.dp,       // overlaid on an avatar
@@ -27,6 +27,7 @@ data class MeshSize(
 
     // Interactive
     val touchTargetMin: Dp = 48.dp,  // accessibility floor for anything tappable
+    val topBarAction: Dp = 56.dp,    // back arrow in a top bar: corner targets are hard to hit
     val buttonHeight: Dp = 48.dp,    // replaces 50.dp; also satisfies the touch target
     val buttonMinWidth: Dp = 120.dp,
 

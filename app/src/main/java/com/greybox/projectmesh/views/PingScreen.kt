@@ -18,6 +18,8 @@ import org.kodein.di.compose.localDI
 import java.net.InetAddress
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.greybox.projectmesh.R
 
 @Composable
 fun PingScreen(
@@ -37,14 +39,30 @@ fun PingScreen(
     LazyColumn{
         item{
             Row(modifier = Modifier.fillMaxWidth()){
-                Text(text = "Device name: ${uiState.deviceName}, IP address: ${virtualAddress.hostAddress}")
+                Text(
+                    text =
+                        stringResource(
+                            R.string.ping_device_header,
+                            uiState.deviceName.toString(),
+                            virtualAddress.hostAddress.orEmpty(),
+                        ),
+                )
             }
         }
         // Rows only show PingResult values
         items(items = uiState.pingResults) { ping ->
             Spacer(modifier = Modifier.width(MeshTheme.spacing.xs))
             Row(modifier = Modifier.fillMaxWidth()) {
-                Text(text = "Ping: ${ping.pingTimeMs}ms, hops: ${ping.hopCount}, last hop: ${ping.lastHopAddress}, id: ${ping.messageId}")
+                Text(
+                    text =
+                        stringResource(
+                            R.string.ping_result_row,
+                            ping.pingTimeMs.toString(),
+                            ping.hopCount.toString(),
+                            ping.lastHopAddress.toString(),
+                            ping.messageId.toString(),
+                        ),
+                )
             }
         }
     }

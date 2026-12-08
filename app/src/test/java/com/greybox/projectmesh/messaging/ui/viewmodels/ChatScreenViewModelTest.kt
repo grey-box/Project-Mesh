@@ -70,12 +70,15 @@ class ChatScreenViewModelTest {
     private val userRepository = mockk<UserRepository>()
     private val conversationRepository = mockk<ConversationRepository>()
 
+    // Every message the ViewModel stores, so a test can read the send time it chose.
+    private val stored = mutableListOf<Message>()
+
     @Before
     fun setUp() {
         every { db.messageDao() } returns dao
         every { dao.getChatMessagesFlow(any()) } returns messagesFlow
         every { dao.getChatMessagesFlowMultipleNames(any()) } returns messagesFlow
-        coEvery { dao.addMessage(any()) } just Runs
+        coEvery { dao.addMessage(capture(stored)) } just Runs
         coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } returns true
         coEvery { conversationRepository.getOrCreateConversation(any(), any()) } answers {
             Conversation(
@@ -307,12 +310,12 @@ class ChatScreenViewModelTest {
             vm.sendAndWait("hello")
 
             coVerify(exactly = 1) { appServer.sendChatMessageWithStatus(peerAddress, any(), "hello", null) }
-            assertEquals(emptyList<String>(), vm.state.value.undelivered)
+            assertEquals(emptySet<Long>(), vm.state.value.undelivered)
             verify(exactly = 0) { DeviceStatusManager.verifyDeviceStatus(any()) }
         }
 
     @Test
-    fun `an undelivered send is listed and the peer is rechecked`() =
+    fun `an undelivered send is marked by its send time and the peer is rechecked`() =
         runTest(mainDispatcherRule.dispatcher) {
             statusMap.value = mapOf(PEER_IP to true)
             coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } returns false
@@ -320,12 +323,12 @@ class ChatScreenViewModelTest {
 
             vm.sendAndWait("hello")
 
-            assertEquals(listOf("hello"), vm.state.value.undelivered)
+            assertEquals(setOf(stored.single().dateReceived), vm.state.value.undelivered)
             verify(exactly = 1) { DeviceStatusManager.verifyDeviceStatus(PEER_IP) }
         }
 
     @Test
-    fun `a send that throws is listed as undelivered`() =
+    fun `a send that throws is marked undelivered`() =
         runTest(mainDispatcherRule.dispatcher) {
             statusMap.value = mapOf(PEER_IP to true)
             coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } throws IllegalStateException("socket")
@@ -333,29 +336,30 @@ class ChatScreenViewModelTest {
 
             vm.sendAndWait("hello")
 
-            assertEquals(listOf("hello"), vm.state.value.undelivered)
+            assertEquals(setOf(stored.single().dateReceived), vm.state.value.undelivered)
         }
 
     @Test
-    fun `a send while the peer is offline is listed and never reaches the server`() =
+    fun `a send while the peer is offline is marked and never reaches the server`() =
         runTest(mainDispatcherRule.dispatcher) {
             val vm = buildVm()
 
             vm.sendAndWait("hello")
 
-            assertEquals(listOf("hello"), vm.state.value.undelivered)
+            assertEquals(setOf(stored.single().dateReceived), vm.state.value.undelivered)
             coVerify(exactly = 0) { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) }
         }
 
     @Test
-    fun `a new send clears the earlier undelivered list`() =
+    fun `a later send leaves earlier failures marked`() =
         runTest(mainDispatcherRule.dispatcher) {
             val vm = buildVm()
             vm.sendAndWait("first")
 
             vm.sendAndWait("second")
 
-            assertEquals(listOf("second"), vm.state.value.undelivered)
+            assertEquals(2, stored.size)
+            assertEquals(stored.map { it.dateReceived }.toSet(), vm.state.value.undelivered)
         }
 
     // --- Files ---

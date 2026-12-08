@@ -93,13 +93,6 @@
     <string name="message_options">Open message options</string>
     <!-- Empty chat, peer offline. Nothing resends messages, so do not promise delivery. -->
     <string name="chat_peer_offline_hint">You can send messages again when the other device is back in range.</string>
-    <!--
-      Banner for sends that failed. Nothing resends them, so say where the message is
-      and what the user has to do. %1$s is the start of the newest undelivered message.
-      _many is only used for 2 or more, so it needs no plurals resource.
-    -->
-    <string name="chat_undelivered_one">Not delivered: \"%1$s\". It is saved on this phone only. Send it again when the other device is back in range.</string>
-    <string name="chat_undelivered_many">%1$d messages were not delivered. They are saved on this phone only. Send them again when the other device is back in range.</string>
 
     <!--
       User-facing error copy.
@@ -204,4 +197,83 @@
     <string name="help_log_part_component">WifiDirectManager: the part of the networking engine that handled the event.</string>
     <string name="help_log_part_address">169.254.33.215: the virtual mesh address of the device that logged it.</string>
     <string name="help_log_part_event">Wifi2pChannel initialized: what happened. Here, the Wi-Fi Direct (P2P) channel opened successfully.</string>
+    <!-- Chat screen -->
+    <string name="chat_send">Send</string>
+    <string name="chat_message_hint">Message</string>
+    <string name="chat_empty">No messages yet. Start a conversation!</string>
+    <string name="chat_peer_offline_banner">User is offline. Messages cannot be sent.</string>
+    <string name="chat_text_copied">Text copied to clipboard!</string>
+    <string name="chat_attach_file">Select a file to send</string>
+    <string name="chat_attachment">Attachment</string>
+    <string name="chat_status_online">Online</string>
+    <string name="chat_status_offline">Offline</string>
+    <string name="chat_unknown_user">Unknown User</string>
+    <string name="chat_sender_me">Me</string>
+    <string name="chat_date_today">Today</string>
+    <string name="chat_date_yesterday">Yesterday</string>
+    <string name="chat_jump_to_newest">Jump to newest message</string>
+    <string name="chat_not_delivered">Not delivered</string>
+    <!-- App-wide UI text moved out of composables -->
+    <string name="ok">OK</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="copy">Copy</string>
+    <string name="delete">Delete</string>
+    <string name="retry">Retry</string>
+    <string name="loading">Loading…</string>
+    <string name="unknown_device">Unknown</string>
+    <string name="connection_error_title">Connection Error</string>
+    <string name="already_connected">Already connected to this device</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="unknown_ssid">(Unknown SSID)</string>
+    <string name="qr_code_description">QR code to join this hotspot</string>
+    <string name="hotspot_ssid">SSID: %1$s</string>
+    <string name="hotspot_password">Password: %1$s</string>
+    <string name="hotspot_mac">MAC: %1$s</string>
+    <string name="hotspot_port">Port: %1$s</string>
+    <string name="stop_hotspot_confirm">Do you want to turn off the hotspot?</string>
+    <string name="no_concurrency_title">This phone cannot host and join at the same time</string>
+    <string name="no_concurrency_body">While your hotspot is on, this phone cannot join another hotspot. While it is joined to one, it cannot start its own.</string>
+    <string name="concurrency_title">This phone can host and join at the same time</string>
+    <string name="concurrency_body">It can run its own hotspot while joined to another one, so it can pass data along and help more phones join the mesh.</string>
+    <string name="error_wifi_direct_wifi_off">We detected your device is trying to connect to a Wi-Fi Direct hotspot, but Wi-Fi is turned off. Please enable Wi-Fi before proceeding.</string>
+    <string name="error_5ghz_unsupported">5GHz not supported: %1$s is operating on a 5GHz band, which your device does not support. Please connect to a 2.4GHz network instead.</string>
+    <string name="battery_dialog_title">Disable Battery Optimization</string>
+    <string name="battery_dialog_body">To ensure uninterrupted background functionality and maintain a stable connection, please disable battery optimization for this app.\n\n1. Tap Open Settings below\n\n2. Tap the dropdown menu at top of page and select All Apps\n\n3. Scroll to Project Mesh and tap to turn off battery optimization.</string>
+    <string name="open_settings">Open Settings</string>
+    <string name="accept">Accept</string>
+    <string name="decline">Decline</string>
+    <string name="download">Download</string>
+    <string name="delete_file_title">Delete this file?</string>
+    <string name="delete_file_body">%1$s will be removed from this phone.</string>
+    <string name="transfer_status_pending">Waiting</string>
+    <string name="transfer_status_in_progress">In progress</string>
+    <string name="transfer_status_completed">Completed</string>
+    <string name="transfer_status_failed">Failed</string>
+    <string name="transfer_status_declined">Declined</string>
+    <string name="transfer_to">To: %1$s (%2$s)</string>
+    <string name="receive_empty_title">No files received yet</string>
+    <string name="receive_empty_body">Files that other devices send you will appear here.</string>
+    <string name="send_empty_title">No files sent yet</string>
+    <string name="send_empty_body">Tap Send File to choose a file and a device to send it to.</string>
+    <string name="notification_channel_name">File Receive Notifications</string>
+    <string name="notification_channel_description">Notifications for receiving file</string>
+    <string name="notification_file_received_title">File Received</string>
+    <string name="notification_file_received_text">Tap to view %1$s</string>
+    <string name="network_empty_title">No devices on the mesh yet</string>
+    <string name="network_empty_body">Start a hotspot or join one from the Home tab. Devices appear here once they are connected.</string>
+    <string name="select_dest_contacting">Contacting %1$s\nThis might take a few seconds.</string>
+    <string name="mesh_status">Mesh status</string>
+    <string name="mesh_ping_hops">Ping: %1$s ms · Hops: %2$s</string>
+    <string name="ping_device_header">Device name: %1$s, IP address: %2$s</string>
+    <string name="ping_result_row">Ping: %1$s ms, hops: %2$s, last hop: %3$s, id: %4$s</string>
+    <string name="select">Select</string>
+    <string name="select_all">Select All</string>
+    <string name="log_select_lines">Select log lines</string>
+    <string name="conversations_empty_title">No Conversations Yet</string>
+    <string name="conversations_empty_body">Connect with users on the network to start chatting</string>
+    <string name="conversations_error_title">Error Loading Conversations</string>
+    <string name="conversation_no_messages">No messages yet</string>
+    <string name="enter_device_name">Enter New Device Name</string>
+    <string name="submit">Submit</string>
 </resources>

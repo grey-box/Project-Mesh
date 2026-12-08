@@ -13,7 +13,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -56,7 +56,7 @@ fun AppNavHost(
 {
     val navController = rememberNavController()
     // Observe the current route directly through the back stack entry
-    val currentRoute = navController.currentBackStackEntryFlow.collectAsState(initial = null)
+    val currentRoute = navController.currentBackStackEntryFlow.collectAsStateWithLifecycle(initialValue = null)
 
     LaunchedEffect(currentRoute.value?.destination?.route) {
         if(currentRoute.value?.destination?.route == BottomNavItem.Settings.route){
@@ -111,7 +111,7 @@ fun AppNavHost(
             composable("selectDestNode"){
                 val activity = LocalContext.current as ComponentActivity
                 val sharedUrisViewModel: SharedUriViewModel = viewModel(activity)
-                val sendUris by sharedUrisViewModel.uris.collectAsState()
+                val sendUris by sharedUrisViewModel.uris.collectAsStateWithLifecycle()
                 Timber.tag("uri_track_nav_selectDestNode").d("size: %s", sendUris.size.toString())
                 Timber.tag("uri_track_nav_selectDestNode").d("List: $sendUris")
                 SelectDestNodeScreen(
@@ -162,7 +162,7 @@ fun AppNavHost(
                 val ipParam = entry.arguments?.getString("ip")
                 if (ipParam == null) {
                     // Handle missing parameter
-                    Text("Error: Missing address parameter")
+                    Text(stringResource(R.string.error_wifi_no_device))
                 } else {
                     // Check if this is an IP address or conversation ID
                     val isValidIpAddress = isIpv4(ipParam)
@@ -181,7 +181,10 @@ fun AppNavHost(
                     }
                     if (isValidIpAddress && validatedAddress != null) {
                         // It's a valid IP address
-                        ChatScreen(virtualAddress = validatedAddress)
+                        ChatScreen(
+                            virtualAddress = validatedAddress,
+                            onBackClick = { navController.popBackStack() },
+                        )
                     } else {
                         // Handle as conversation ID
                         ConversationChatScreen(

@@ -13,16 +13,15 @@ import com.greybox.projectmesh.navigation.BottomNavItem
 
 object NotificationHelper {
     private const val CHANNEL_ID = "file_receive_channel"
-    private const val CHANNEL_NAME = "File Receive Notifications"
 
     fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                context.getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for receiving file"
+                description = context.getString(R.string.notification_channel_description)
             }
             val notificationManager = context.getSystemService(NotificationManager::class.java)
             notificationManager.createNotificationChannel(channel)
@@ -43,8 +42,8 @@ object NotificationHelper {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("File Received")
-            .setContentText("Tap to view $fileName")
+            .setContentTitle(context.getString(R.string.notification_file_received_title))
+            .setContentText(context.getString(R.string.notification_file_received_text, fileName))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pendingIntent)

@@ -147,13 +147,13 @@ fun ShowLogScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onSelectAll) {
-                    Text("Select All")
+                    Text(stringResource(R.string.select_all))
                 }
                 TextButton(onClick = onCopy){
-                    Text("Copy")
+                    Text(stringResource(R.string.copy))
                 }
                 TextButton(onClick = onCancel) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.cancel))
                 }
             }
         } else {
@@ -178,7 +178,7 @@ fun ShowLogScreen(
                     onClick = onStartSelection,
                     enabled = uiState.logs.isNotEmpty()
                 ){
-                    Text("Select")
+                    Text(stringResource(R.string.select))
                 }
             }
         }
@@ -194,6 +194,7 @@ fun ShowLogScreen(
                 val logText = "[${formattedTime}] ${logLine.line}"
                 val isSelected = uiState.selectedLineIds.contains(logLine.lineId)
 
+                val selectLinesLabel = stringResource(R.string.log_select_lines)
                 val enterSelection = {
                     onLogLongPressed(logLine.lineId)
                 }
@@ -219,7 +220,7 @@ fun ShowLogScreen(
                     Modifier
                         .semantics {
                             customActions = listOf(
-                                CustomAccessibilityAction("Select log lines") {
+                                CustomAccessibilityAction(selectLinesLabel) {
                                     enterSelection()
                                     true
                                 }

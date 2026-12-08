@@ -390,7 +390,7 @@ fun ChangeDeviceNameDialog(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(MeshTheme.spacing.md)
             ) {
-                Text("Enter New Device Name", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.enter_device_name), style = MaterialTheme.typography.titleMedium)
                 var inputText by remember { mutableStateOf("") }
                 TextField(
                     value = inputText,
@@ -404,14 +404,14 @@ fun ChangeDeviceNameDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = { onDismiss() }) {
-                        Text("Cancel")
+                        Text(stringResource(R.string.cancel))
                     }
                     TextButton(onClick = {
                         if (inputText.isNotBlank()) {
                             onConfirm(inputText)
                         }
                     }) {
-                        Text("Submit")
+                        Text(stringResource(R.string.submit))
                     }
                 }
             }
