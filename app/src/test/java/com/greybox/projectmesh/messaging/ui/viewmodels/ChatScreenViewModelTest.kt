@@ -389,10 +389,10 @@ class ChatScreenViewModelTest {
                 AppServer.OutgoingTransferInfo(id = 1, name = "photo.jpg", uri = uri, toHost = peerAddress, size = 1)
             val vm = buildVm()
 
-            vm.sendAndWait { onFilePicked(uri) }
+            vm.sendAndWait { onFilePicked(uri) { "sent $it" } }
 
             verify(exactly = 1) { appServer.addOutgoingTransfer(uri, peerAddress) }
-            coVerify(exactly = 1) { dao.addMessage(match { it.content == "File photo.jpg was sent" && it.chat == CHAT }) }
+            coVerify(exactly = 1) { dao.addMessage(match { it.content == "sent photo.jpg" && it.chat == CHAT }) }
         }
 
     @Test
@@ -403,7 +403,7 @@ class ChatScreenViewModelTest {
             every { appServer.addOutgoingTransfer(uri, peerAddress) } returns transfer
             val vm = buildVm()
 
-            vm.sendAndWait { onFilePicked(uri) }
+            vm.sendAndWait { onFilePicked(uri) { "sent $it" } }
             val sendTime = stored.single().dateReceived
             assertEquals(mapOf(sendTime to transfer), vm.state.value.sentFiles)
 

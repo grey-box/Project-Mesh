@@ -126,9 +126,10 @@ fun ChatScreen(
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val pickFileLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            uri?.let(viewModel::onFilePicked)
+            uri?.let { viewModel.onFilePicked(it) { name -> context.getString(R.string.chat_file_sent, name) } }
         }
     var textMessage by rememberSaveable { mutableStateOf("") }
 

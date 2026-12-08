@@ -181,11 +181,15 @@ class ChatScreenViewModel(
         }
     }
 
-    fun onFilePicked(uri: Uri) {
+    // The announcement is worded by the screen, which has the string resources.
+    fun onFilePicked(
+        uri: Uri,
+        announcement: (fileName: String) -> String,
+    ) {
         val sendTime = System.currentTimeMillis()
         val transfer = appServer.addOutgoingTransfer(uri, virtualAddress)
         setState { copy(sentFiles = sentFiles + (sendTime to transfer)) }
-        send("File ${transfer.name} was sent", sendTime)
+        send(announcement(transfer.name), sendTime)
     }
 
     fun onAcceptFile(transfer: AppServer.IncomingTransferInfo) {
