@@ -79,19 +79,18 @@ val DarkColorScheme = darkColorScheme(
 //
 // bubbleReceived/bubbleSent alias existing role values rather than duplicating hexes:
 // received is surfaceVariant (which is what the old code already did, correctly) and sent
-// is tertiaryContainer. Only the three status colors are genuinely new.
+// is tertiaryContainer. Only the two status colors are genuinely new.
 //
 // Measured contrast, both schemes (WCAG 2.1, sRGB).
 //
 // TEXT pairs, against the 4.5:1 floor of SC 1.4.3. These are fill/content pairs: the
 // first colour is the background, the second is text drawn on top of it.
-//   statusOnline/onStatusOnline       light  5.00:1   dark 5.59:1
 //   bubbleSent/onBubbleSent           light 13.27:1   dark 7.26:1
 //   bubbleReceived/onBubbleReceived   light  7.22:1   dark 5.48:1
 // All clear 4.5:1. Changing a value here means re-measuring its partner.
 //
 // NON-TEXT contrast, against the 3:1 floor of SC 1.4.11. These were missing, and the
-// absence mattered: the three figures above say nothing about a status colour used as an
+// absence mattered: the two figures above say nothing about a status colour used as an
 // 8dp dot, because a dot has no text on it. Measured against the surface behind them:
 //   statusOnline  / surface           light  3.36:1   dark 5.58:1
 //   statusOffline / surface           light  3.23:1   dark 3.54:1
@@ -114,9 +113,7 @@ val DarkColorScheme = darkColorScheme(
 // light, 10.12:1 dark) and lets the word carry the meaning.
 val LightMeshColors = MeshColors(
     statusOnline = StatusOnlineLight,
-    onStatusOnline = OnStatusOnlineLight,
     statusOffline = StatusOfflineLight,
-    statusConnecting = StatusConnectingLight,
     bubbleSent = Tertiary90,
     onBubbleSent = Tertiary10,
     bubbleReceived = SurfaceVariantLight,
@@ -125,9 +122,7 @@ val LightMeshColors = MeshColors(
 
 val DarkMeshColors = MeshColors(
     statusOnline = StatusOnlineDark,
-    onStatusOnline = OnStatusOnlineDark,
     statusOffline = StatusOfflineDark,
-    statusConnecting = StatusConnectingDark,
     bubbleSent = Tertiary30,
     onBubbleSent = Tertiary90,
     bubbleReceived = SurfaceVariantDark,
