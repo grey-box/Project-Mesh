@@ -34,6 +34,9 @@
     <string name="general">General</string>
     <string name="language">Language</string>
     <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="text_size">Text size</string>
     <string name="text_size_small">Small</string>
     <string name="text_size_default">Default</string>
@@ -234,6 +237,7 @@
     <string name="notification_channel_description">Notifications for receiving file</string>
     <string name="notification_file_received_title">File Received</string>
     <string name="notification_file_received_text">Tap to view %1$s</string>
+    <string name="notification_file_received_chat_text">Tap to view %1$s in chat</string>
     <string name="mesh_service_channel_name">Mesh connection</string>
     <string name="mesh_service_notification_title">Project Mesh is connected</string>
     <string name="mesh_service_notification_text">Keeps your connection alive while the screen is off.</string>

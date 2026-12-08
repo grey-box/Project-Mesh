@@ -22,6 +22,9 @@
     <string name="general">通用</string>
     <string name="language">语言</string>
     <string name="theme">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="text_size">文字大小</string>
     <string name="text_size_small">小</string>
     <string name="text_size_default">默认</string>
@@ -118,6 +121,7 @@
     <string name="notification_channel_description">收到文件时的通知</string>
     <string name="notification_file_received_title">已收到文件</string>
     <string name="notification_file_received_text">点击查看 %1$s</string>
+    <string name="notification_file_received_chat_text">点按即可在聊天中查看 %1$s</string>
     <string name="mesh_service_channel_name">网状网络连接</string>
     <string name="mesh_service_notification_title">Project Mesh 已连接</string>
     <string name="mesh_service_notification_text">屏幕关闭时保持连接。</string>

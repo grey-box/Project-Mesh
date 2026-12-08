@@ -352,7 +352,13 @@ fun ThemeSetting(
 {
     // for Theme setting
     var expanded by remember { mutableStateOf(false) } // Track menu visibility
-    val themes = listOf("System", "Light", "Dark") // Menu items
+    // Indexed by AppTheme.ordinal.
+    val themes =
+        listOf(
+            stringResource(R.string.theme_system),
+            stringResource(R.string.theme_light),
+            stringResource(R.string.theme_dark),
+        )
     Box()
     {
         GradientButton(text = themes[currentTheme.ordinal],
