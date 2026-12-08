@@ -122,6 +122,10 @@
     <string name="notification_channel_description">收到文件时的通知</string>
     <string name="notification_file_received_title">已收到文件</string>
     <string name="notification_file_received_text">点击查看 %1$s</string>
+    <string name="mesh_service_channel_name">网状网络连接</string>
+    <string name="mesh_service_notification_title">Project Mesh 已连接</string>
+    <string name="mesh_service_notification_text">屏幕关闭时保持连接。</string>
+    <string name="mesh_service_stop">停止</string>
     <string name="network_empty_title">网格中还没有设备</string>
     <string name="network_empty_body">请在“首页”启动热点或加入热点。设备连接后会显示在这里。</string>
     <string name="select_dest_contacting">正在联系 %1$s\n这可能需要几秒钟。</string>

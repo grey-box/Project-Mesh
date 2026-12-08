@@ -53,6 +53,7 @@ import com.greybox.projectmesh.data.AndroidReceivedFileSaver
 import com.greybox.projectmesh.data.ReceivedFileSaver
 import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.data.SharedPrefsSettingsRepository
+import com.greybox.projectmesh.mesh.MeshServiceController
 
 /*
 initialize global variables and DI(dependency injection) container
@@ -406,6 +407,10 @@ class GlobalApp : Application(), DIAware {
             )
         }
 
+        bind<MeshServiceController>() with singleton {
+            MeshServiceController(applicationContext, instance())
+        }
+
         onReady {
             // clears all data in the existing tables
             //GlobalScope.launch {
@@ -413,6 +418,7 @@ class GlobalApp : Application(), DIAware {
             //}
             val logger: MNetLogger = instance()
             instance<AppServer>().start()
+            instance<MeshServiceController>().start()
             logger(Log.DEBUG,"AppServer started successfully on Port: ${AppServer.DEFAULT_PORT}")
         }
     }

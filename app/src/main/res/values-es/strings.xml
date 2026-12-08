@@ -122,6 +122,10 @@
     <string name="notification_channel_description">Notificaciones al recibir un archivo</string>
     <string name="notification_file_received_title">Archivo recibido</string>
     <string name="notification_file_received_text">Toque para ver %1$s</string>
+    <string name="mesh_service_channel_name">Conexión de malla</string>
+    <string name="mesh_service_notification_title">Project Mesh está conectado</string>
+    <string name="mesh_service_notification_text">Mantiene la conexión activa con la pantalla apagada.</string>
+    <string name="mesh_service_stop">Detener</string>
     <string name="network_empty_title">Aún no hay dispositivos en la red</string>
     <string name="network_empty_body">Inicie un punto de acceso o únase a uno desde la pestaña Inicio. Los dispositivos aparecerán aquí cuando estén conectados.</string>
     <string name="select_dest_contacting">Contactando a %1$s\nEsto puede tardar unos segundos.</string>

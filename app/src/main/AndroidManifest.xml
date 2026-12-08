@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!--
     Location permissions for use of local hotspot
     https://developer.android.com/guide/topics/connectivity/localonlyhotspot
@@ -67,9 +69,10 @@
         android:theme="@style/Theme.AppCompat"
         android:hardwareAccelerated="true"
         tools:targetApi="31">
-<!--        <service-->
-<!--            android:name=".MainActivity"-->
-<!--            android:foregroundServiceType="location"/>-->
+        <service
+            android:name=".mesh.MeshService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
