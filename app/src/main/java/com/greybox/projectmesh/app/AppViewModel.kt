@@ -24,6 +24,8 @@ data class AppUiState(
     val languageCode: String = "en",
     val deviceName: String = "",
     val startDestination: String = BottomNavItem.Home.route,
+    /** A chat route to open once on top of [startDestination]; null when none is waiting. */
+    val pendingChatRoute: String? = null,
 )
 
 /** Parsed from the launch Intent in onCreate — the Android Intent never enters the VM. */
@@ -103,7 +105,7 @@ class AppViewModel(
     }
 
     /**
-     * Resolve the launch deep link to a start destination — exactly once per logical
+     * Resolve the launch deep link to a start tab, plus a chat to open on top of it — exactly once per logical
      * launch. Guarded by a [savedStateHandle] flag so a later recreate
      * (rotation or process death) re-delivering the same Intent does NOT override the
      * restored [AppUiState.startDestination].
@@ -117,25 +119,43 @@ class AppViewModel(
     fun applyDeepLink(deepLink: DeepLink?) {
         if (savedStateHandle.get<Boolean>(KEY_DEEPLINK_HANDLED) == true) return
         savedStateHandle[KEY_DEEPLINK_HANDLED] = true
-        val dest = when (deepLink) {
+        when (deepLink) {
             is DeepLink.OpenChat ->
                 // Same IPv4 predicate the chat route uses (pure, no DNS). Invalid -> Home.
-                if (isIpv4(deepLink.ip)) "chatScreen/${deepLink.ip}"
-                else BottomNavItem.Home.route
+                if (isIpv4(deepLink.ip)) {
+                    openChat("chatScreen/${deepLink.ip}")
+                } else {
+                    onScreenChanged(BottomNavItem.Home.route)
+                }
             is DeepLink.OpenConversation ->
                 // SAME trust boundary as OpenChat (exported=true Activity).
                 // Unvalidated, an embedded '/' fails single-segment {ip} matching and
-                // onScreenChanged would persist the malformed route into KEY_START_DEST,
-                // so the restore path replays it. Invalid -> Home, symmetric with OpenChat.
-                if (CONVERSATION_ID_REGEX.matches(deepLink.conversationId))
-                    "chatScreen/${deepLink.conversationId}"
-                else BottomNavItem.Home.route
-            DeepLink.OpenReceive -> BottomNavItem.Receive.route
-            null -> currentState.startDestination
+                // AppNavHost's navigate() would throw. Invalid -> Home, symmetric with OpenChat.
+                if (CONVERSATION_ID_REGEX.matches(deepLink.conversationId)) {
+                    openChat("chatScreen/${deepLink.conversationId}")
+                } else {
+                    onScreenChanged(BottomNavItem.Home.route)
+                }
+            DeepLink.OpenReceive -> onScreenChanged(BottomNavItem.Receive.route)
+            null -> onScreenChanged(currentState.startDestination)
         }
-        onScreenChanged(dest)
     }
-    
+
+    /**
+     * Start on the Chat tab and leave the chat route for AppNavHost to navigate to.
+     * Navigation 2.7.7 drops the argument of a filled start route (chatScreen/<id>), and
+     * the bottom bar's findStartDestination() then throws, so a chat route is never a start.
+     */
+    private fun openChat(chatRoute: String) {
+        savedStateHandle[KEY_START_DEST] = BottomNavItem.Chat.route
+        setState { copy(startDestination = BottomNavItem.Chat.route, pendingChatRoute = chatRoute) }
+    }
+
+    /** AppNavHost calls this once it has navigated to [AppUiState.pendingChatRoute]. */
+    fun onChatRouteOpened() {
+        setState { copy(pendingChatRoute = null) }
+    }
+
     companion object {
         /** accepted conversation-ID shape: sorted UUIDs joined by
         *  '-' (sender: AppServer.kt:651). Test-device IDs such as

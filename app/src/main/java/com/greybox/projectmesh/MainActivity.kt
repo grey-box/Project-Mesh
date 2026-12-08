@@ -86,7 +86,13 @@ class MainActivity : ComponentActivity(), DIAware {
                     if (!ui.hasRunBefore) {
                         OnboardingScreen(onSetupComplete = appViewModel::completeOnboarding)
                     } else {
-                        AppNavHost(di, ui.startDestination, onScreenChanged = appViewModel::onScreenChanged)
+                        AppNavHost(
+                            di,
+                            ui.startDestination,
+                            pendingChatRoute = ui.pendingChatRoute,
+                            onChatRouteOpened = appViewModel::onChatRouteOpened,
+                            onScreenChanged = appViewModel::onScreenChanged,
+                        )
                     }
                 }
             }
