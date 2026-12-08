@@ -3,7 +3,6 @@
 package com.greybox.projectmesh.messaging.ui.screens
 
 import android.net.Uri
-import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Arrangement
@@ -35,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,17 +49,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.greybox.projectmesh.DeviceStatusManager
-import com.greybox.projectmesh.GlobalApp
 import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.components.MeshAvatar
 import com.greybox.projectmesh.components.MeshAvatarSize
 import com.greybox.projectmesh.components.MeshScreenScaffold
 import com.greybox.projectmesh.messaging.data.entities.Message
-import com.greybox.projectmesh.messaging.ui.models.ChatScreenModel
 import com.greybox.projectmesh.messaging.ui.viewmodels.ChatScreenViewModel
-import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -74,119 +69,39 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.text.AnnotatedString
 import com.greybox.projectmesh.R
-import com.greybox.projectmesh.testing.TestDeviceService
-import kotlinx.coroutines.runBlocking
 import org.kodein.di.compose.localDI
 import java.net.InetAddress
 import java.text.SimpleDateFormat
 import java.util.Date
-import android.provider.OpenableColumns
-import org.kodein.di.instance
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import timber.log.Timber
 
 @Composable
 fun ChatScreen(
     virtualAddress: InetAddress,
+    conversationId: String? = null,
     userName: String? = null,
-    isOffline: Boolean = false,
-    onClickButton: () -> Unit,
-    viewModel: ChatScreenViewModel = viewModel(
-        factory = ViewModelFactory(
-            di = localDI(),
-            owner = LocalSavedStateRegistryOwner.current,
-            vmFactory = { di, savedStateHandle ->
-                ChatScreenViewModel(di, savedStateHandle)
-            },
-            defaultArgs = Bundle().apply {
-                putSerializable("virtualAddress", virtualAddress)
-
-            }
-        )
-    )
+    viewModel: ChatScreenViewModel =
+        viewModel(
+            factory =
+                ViewModelFactory(
+                    di = localDI(),
+                    owner = LocalSavedStateRegistryOwner.current,
+                    vmFactory = { di, savedStateHandle ->
+                        ChatScreenViewModel(di, savedStateHandle, virtualAddress, conversationId)
+                    },
+                    defaultArgs = null,
+                ),
+        ),
 ) {
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
 
-    //get user info
-    val userInfo = remember {
-        if (userName != null) {
-            //use provided userName if available
-            userName
-        } else {
-            //else try to look it up from the repository
-            runBlocking {
-                GlobalApp.GlobalUserRepo.userRepository.getUserByIp(virtualAddress.hostAddress)?.name
-                    ?: "Unknown User"
-            }
+    val pickFileLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+            uri?.let(viewModel::onFilePicked)
         }
-    }
-
-    // Track device status from DeviceStatusManager
-    var deviceStatus by remember { mutableStateOf(false) }
-
-    // Only observe for real devices (not placeholders)
-    val shouldTrackStatus = remember {
-        virtualAddress.hostAddress != "0.0.0.0" &&
-                virtualAddress.hostAddress != TestDeviceService.TEST_DEVICE_IP_OFFLINE
-    }
-
-    if (shouldTrackStatus) {
-        // Collect directly from DeviceStatusManager
-        val statusMap by DeviceStatusManager.deviceStatusMap.collectAsState()
-
-        // Use LaunchedEffect with a key derived from the status map entry for this device
-        LaunchedEffect(statusMap[virtualAddress.hostAddress]) {
-            val newStatus = statusMap[virtualAddress.hostAddress] ?: false
-            if (deviceStatus != newStatus) {
-                Timber.tag(
-                    "ChatScreen")
-                    .d("Device status changed: ${virtualAddress.hostAddress} is now ${if
-                            (newStatus) "online" else "offline"}"
-                )
-                deviceStatus = newStatus
-            }
-        }
-    }
-
-    //Grab AppServer fromm local DI
-    val di = localDI()
-    val appServer: AppServer by di.instance()
-
-    val contextMessageForFile = LocalContext.current
-
-    // set up the system file-picker
-    val pickFileLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { selectedUri ->
-            // 1) start the transfer
-            appServer.addOutgoingTransfer(selectedUri, virtualAddress)
-
-            //Get name of file
-            var displayName = "unknown"
-            contextMessageForFile.contentResolver
-                .query(selectedUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                ?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                            .takeIf { it >= 0 }
-                            ?.let { idx ->
-                                displayName = cursor.getString(idx)
-                            }
-                    }
-                }
-            //Send a chat message when file is sent via file transfer
-            viewModel.sendChatMessage(
-                virtualAddress,
-                "File $displayName was sent",
-                null
-            )
-        }
-    }
-    // declare the UI state, we can use the uiState to access the current state of the viewModel
-    val uiState: ChatScreenModel by viewModel.uiState.collectAsState(initial = ChatScreenModel())
     var textMessage by rememberSaveable { mutableStateOf("") }
 
     val scrollState = rememberScrollState()
@@ -220,7 +135,7 @@ fun ChatScreen(
                     // below was already corrected for this exact reason — see its
                     // comment — and this control was missed in the same pass.
                     modifier = Modifier.size(MeshTheme.size.touchTargetMin),
-                    enabled = deviceStatus, // nothing can be sent while the peer is offline
+                    enabled = uiState.isPeerOnline, // nothing can be sent while the peer is offline
                     onClick = { pickFileLauncher.launch("*/*") }
                 ) {
                     Icon(
@@ -241,7 +156,7 @@ fun ChatScreen(
                         textMessage = it
                     },
                     maxLines = 5,
-                    enabled = deviceStatus // disable text input when user is offline
+                    enabled = uiState.isPeerOnline // disable text input when user is offline
                 )
                 // Sized to its own label, not weight(1f). As a fixed quarter of the row it
                 // was too narrow for the word at 200% text and split it ("Se / nd"). The
@@ -253,12 +168,12 @@ fun ChatScreen(
                     //future implementation should implement file picker
                     //val filepath = Uri.parse(imgpath)
                     if(message.isNotEmpty()) {
-                        viewModel.sendChatMessage(virtualAddress,message, null)
+                        viewModel.sendChatMessage(message)
                         // resets the text field
                         textMessage = ""
                     }
                 },
-                    enabled = deviceStatus //disable button when user is offline
+                    enabled = uiState.isPeerOnline //disable button when user is offline
                 ) {
                     Text(text = "Send")
                 }
@@ -273,13 +188,13 @@ fun ChatScreen(
 
             //add a status bar at the top of the chat
             UserStatusBar(
-                userName = userInfo,
-                isOnline = deviceStatus,
+                userName = userName ?: uiState.peerName ?: "Unknown User",
+                isOnline = uiState.isPeerOnline,
                 userAddress = virtualAddress.hostAddress
             )
 
             // Show device status indicator
-            if (!deviceStatus) {
+            if (!uiState.isPeerOnline) {
                 ChatErrorBanner(
                     icon = Icons.Default.SignalWifiOff,
                     text = "User is offline. Messages cannot be sent.",
@@ -301,7 +216,7 @@ fun ChatScreen(
                 )
             }
 
-            DisplayAllMessages(uiState, onClickButton)
+            DisplayAllMessages(uiState.messages, uiState.peerName, showOfflineHint = !uiState.isPeerOnline)
         }
     }
 }
@@ -444,23 +359,27 @@ fun UserStatusBar(
 }
 
 @Composable
-fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
+fun DisplayAllMessages(
+    messages: List<Message>,
+    peerName: String? = null,
+    showOfflineHint: Boolean = false,
+) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
     val copyLabel = stringResource(R.string.copy_message)
     val optionsLabel = stringResource(R.string.message_options)
 
     //track if messages are showing:
-    val hasMessages = uiState.allChatMessages.isNotEmpty()
+    val hasMessages = messages.isNotEmpty()
 
     val listState = rememberLazyListState()
-    val messageCount = uiState.allChatMessages.size
+    val messageCount = messages.size
     var openedAtNewest by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(messageCount) {
         if (messageCount == 0) return@LaunchedEffect
         val lastIndex = messageCount - 1
-        val newestIsMine = uiState.allChatMessages[lastIndex].sender == "Me"
+        val newestIsMine = messages[lastIndex].sender == "Me"
         when {
             // First load: jump, do not animate through the whole history.
             !openedAtNewest -> {
@@ -499,7 +418,7 @@ fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
                         modifier = Modifier.padding(MeshTheme.spacing.md),
                         style = MeshTheme.typography.bodyLarge
                     )
-                    if (uiState.offlineWarning != null) {
+                    if (showOfflineHint) {
                         Text(
                             text = stringResource(R.string.chat_peer_offline_hint),
                             modifier = Modifier.padding(horizontal = MeshTheme.spacing.md),
@@ -512,18 +431,9 @@ fun DisplayAllMessages(uiState: ChatScreenModel, onClickButton: () -> Unit) {
         }
 
         items(
-            items = uiState.allChatMessages
+            items = messages
         ){ chatMessage ->
-            Timber.tag("ChatDebug").d("Rendering message: ${chatMessage.content}")
-            val sender: String = if (chatMessage.sender == "Me") {
-                "Me"
-            } else {
-                val ipStr = uiState.virtualAddress.hostAddress
-                val user = runBlocking {
-                    GlobalApp.GlobalUserRepo.userRepository.getUserByIp(ipStr)
-                }
-                user?.name ?: chatMessage.sender
-            }
+            val sender: String = if (chatMessage.sender == "Me") "Me" else peerName ?: chatMessage.sender
 
             val sentBySelf = chatMessage.sender == "Me"
             Row(
