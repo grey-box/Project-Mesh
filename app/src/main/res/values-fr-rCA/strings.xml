@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Project Mesh</string>
-    <string name="ip_address">Addresse IP</string>
+    <string name="ip_address">Adresse IP</string>
     <string name="start_hotspot">Démarrer le point d’accès</string>
     <string name="stop_hotspot">Arrêter le point d’accès</string>
     <string name="connect_via_qr_code_scan">Connectez-vous via le scan du Code QR</string>
@@ -13,19 +13,8 @@
     <string name="hotspot_status">Statut du point d’accès</string>
     <string name="hotspot_status_online">En ligne</string>
     <string name="hotspot_status_offline">Hors ligne</string>
-    <string name="instruction">"Ou saississez l’URI de connexion ci-dessous:\n"
-                                "1. Assurez-vous que le Bluetooth est activé\n"
-                                "2. Autorisez tout le monde à partager des données via Partage rapide\n"
-                                "3. Après avoir obtenu l’URI, cliquez sur Copier\n"
-                                "4. Collez l’URI dans le champ de texte ci-dessous\n"
-                                "5. Cliquez sur « Se connecter via la saisie de l'URI de connexion »""
-    </string>
-    <string name="instruction_start_hotspot">"Poru partager l’URI de connexion:\n"
-                        "1. Assurez-vous que le Bluetooth est activé sur cet appareil\n"
-                        "2. Cliquez sur « Partager l’URI de connexion »"\n"
-                        "3. Select Quick Share\n"
-                        "4. Choisissez un appareil à proximité avec lequel vous souhaitez partager l’URI."
-    </string>
+    <string name="instruction">Ou saisissez l’URI de connexion ci-dessous :\n1. Assurez-vous que le Bluetooth est activé\n2. Autorisez tout le monde à partager des données via Partage rapide\n3. Après avoir obtenu l’URI, cliquez sur Copier\n4. Collez l’URI dans le champ de texte ci-dessous\n5. Cliquez sur « Se connecter en saisissant l’URI de Connexion »</string>
+    <string name="instruction_start_hotspot">Pour partager l’URI de connexion :\n1. Assurez-vous que le Bluetooth est activé sur cet appareil\n2. Cliquez sur « Partager l’URI de Connexion »\n3. Sélectionnez Partage rapide\n4. Choisissez un appareil à proximité avec lequel vous souhaitez partager l’URI.</string>
     <string name="prompt_enter_uri">Entrez l’URI de connexion (Commence par "meshrabiya://")</string>
 
     <string name="from">De</string>
