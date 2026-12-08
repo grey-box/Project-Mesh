@@ -30,7 +30,6 @@
 
     <string name="from">De</string>
     <string name="status">Statut</string>
-    <string name="completed">TERMINÉ</string>
 
     <string name="settings">Paramètres</string>
     <string name="general">Général</string>
@@ -57,15 +56,12 @@
 
     <string name="band">Bande</string>
     <string name="hotspot_type">Type de point d’accès</string>
-    <string name="search_nearby_devices">Rechercher des appareils à proximité</string>
-    <string name="searching">Recherche en cours</string>
     <string name="cancel">Annuler</string>
     <string name="back">Retour</string>
 
     <string name="elapsed_time">Temps écoulé</string>
 <string name="server_restart_complete">Redémarrage du serveur terminé</string>
     <string name="concurrency">Concurrence STA/AP</string>
-    <string name="manual_test">Test manuel</string>
     <string name="reset">Réinitialiser</string>
     <string name="concurrency_reset">État de concurrence STA/AP réinitialisé -&gt; Inconnu</string>
     <string name="logs_copied">Journaux copiés !</string>

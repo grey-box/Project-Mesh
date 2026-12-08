@@ -16,7 +16,6 @@
     <string name="prompt_enter_uri">Ingrese URI de Conexión (Empieza con "meshrabiya://")</string>
     <string name="from">De</string>
     <string name="status">Estado</string>
-    <string name="completed">COMPLETADO</string>
 
     <string name="settings">Configuración</string>
     <string name="general">General</string>
@@ -42,15 +41,12 @@
 
     <string name="band">Banda</string>
     <string name="hotspot_type">Tipo de punto de acceso</string>
-    <string name="search_nearby_devices">Buscar dispositivos cercanos</string>
-    <string name="searching">Buscando</string>
     <string name="cancel">Cancelar</string>
     <string name="back">Atrás</string>
 
     <string name="elapsed_time">Tiempo transcurrido</string>
 
     <string name="concurrency">Concurrencia STA/AP</string>
-    <string name="manual_test">Prueba Manual</string>
     <string name="reset">Restablecer</string>
 
     <string name="log">Registro</string>

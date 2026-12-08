@@ -28,7 +28,6 @@
 
     <string name="from">From</string>
     <string name="status">Status</string>
-    <string name="completed">COMPLETED</string>
 
     <string name="settings">Settings</string>
     <string name="general">General</string>
@@ -53,14 +52,11 @@
 
     <string name="band">Band</string>
     <string name="hotspot_type">Hotspot Type</string>
-    <string name="search_nearby_devices">Search Nearby Devices</string>
-    <string name="searching">Searching</string>
     <string name="cancel">Cancel</string>
 
     <string name="elapsed_time">Elapsed time</string>
 
     <string name="concurrency"> STA/AP Concurrency</string>
-    <string name="manual_test">Manual Test</string>
     <string name="reset">Reset</string>
     <string name="log">Log</string>
     <string name="logs_copied">Logs copied</string>
