@@ -141,7 +141,6 @@
 
     <string name="error_conversation_load_failed">Conversation Unable to Load. Chat may have been Deleted or Connection Lost</string>
     <string name="error_conversation_generic">Error Occurred Loading Conversation. Refresh &amp; Try Again</string>
-    <string name="error_offline_user">Can\'t ping a user who is offline.</string>
     <string name="error_conversations_load_failed">Conversations Unable to Load. Tap Retry to Try Again</string>
 
     <string name="error_wifi_no_device">No Device Selected for Communication. Choose a User or Nearby Device</string>

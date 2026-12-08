@@ -205,12 +205,7 @@ fun AppNavHost(
                     }
                     if (isValidIpAddress && validatedAddress != null) {
                         // It's a valid IP address
-                        ChatScreen(
-                            virtualAddress = validatedAddress,
-                            onClickButton = {
-                                navController.navigate("pingScreen/${ipParam}")
-                            }
-                        )
+                        ChatScreen(virtualAddress = validatedAddress)
                     } else {
                         // Handle as conversation ID
                         ConversationChatScreen(
