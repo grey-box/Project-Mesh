@@ -1,19 +1,18 @@
 package com.greybox.projectmesh.messaging.ui.viewmodels
 
-import android.content.SharedPreferences
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.greybox.projectmesh.DeviceStatusManager
-import com.greybox.projectmesh.GlobalApp
+import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.db.MeshDatabase
 import com.greybox.projectmesh.messaging.data.dao.MessageDao
 import com.greybox.projectmesh.messaging.data.entities.Conversation
 import com.greybox.projectmesh.messaging.data.entities.Message
 import com.greybox.projectmesh.messaging.repository.ConversationRepository
-import com.greybox.projectmesh.messaging.ui.models.ChatScreenModel
 import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testing.TestDeviceService
+import com.greybox.projectmesh.testutil.FakeSettingsRepository
 import com.greybox.projectmesh.testutil.MainDispatcherRule
 import com.greybox.projectmesh.user.UserEntity
 import com.greybox.projectmesh.user.UserRepository
@@ -26,20 +25,20 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -49,17 +48,14 @@ import org.kodein.di.singleton
 import java.net.InetAddress
 
 /**
- * Characterization tests: they pin what ChatScreenViewModel does today, bugs
- * included, so the StateViewModel rewrite can be checked against them. Tests
- * whose names start "pins a bug" assert behaviour that is wrong on purpose.
- *
- * The ViewModel hops to Dispatchers.IO and back, which a queued test dispatcher
- * cannot drive from a real-time wait, so Main is unconfined here.
+ * Started as characterization tests before the StateViewModel migration and kept
+ * through it. Everything runs on Main except the network send, which hops to
+ * Dispatchers.IO; [sendAndWait] joins the send's coroutine so runTest waits for it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChatScreenViewModelTest {
     @get:Rule
-    val mainDispatcherRule = MainDispatcherRule(UnconfinedTestDispatcher())
+    val mainDispatcherRule = MainDispatcherRule()
 
     private val peer = UserEntity(uuid = PEER_UUID, name = "Peer", address = PEER_IP)
     private val peerAddress = InetAddress.getByName(PEER_IP)
@@ -70,17 +66,13 @@ class ChatScreenViewModelTest {
 
     private val dao = mockk<MessageDao>()
     private val db = mockk<MeshDatabase>()
-    private val prefs = mockk<SharedPreferences>()
     private val appServer = mockk<AppServer>()
     private val userRepository = mockk<UserRepository>()
     private val conversationRepository = mockk<ConversationRepository>()
 
     @Before
     fun setUp() {
-        every { prefs.getString("UUID", null) } returns LOCAL_UUID
         every { db.messageDao() } returns dao
-        every { dao.getAll() } returns emptyList()
-        every { dao.getChatMessagesSync(any()) } returns emptyList()
         every { dao.getChatMessagesFlow(any()) } returns messagesFlow
         every { dao.getChatMessagesFlowMultipleNames(any()) } returns messagesFlow
         coEvery { dao.addMessage(any()) } just Runs
@@ -97,9 +89,6 @@ class ChatScreenViewModelTest {
         }
         coEvery { conversationRepository.updateWithMessage(any(), any()) } just Runs
 
-        mockkObject(GlobalApp.GlobalUserRepo)
-        every { GlobalApp.GlobalUserRepo.userRepository } returns userRepository
-
         mockkObject(DeviceStatusManager)
         every { DeviceStatusManager.deviceStatusMap } returns statusMap
         every { DeviceStatusManager.isDeviceOnline(any()) } answers { statusMap.value[firstArg<String>()] ?: false }
@@ -115,263 +104,275 @@ class ChatScreenViewModelTest {
         conversationId: String? = null,
     ): ChatScreenViewModel {
         coEvery { userRepository.getUserByIp(address) } returns user
-        val args =
-            buildMap<String, Any> {
-                put("virtualAddress", InetAddress.getByName(address))
-                conversationId?.let { put("conversationId", it) }
-            }
         val di =
             DI {
-                bind<SharedPreferences>(tag = "settings") with singleton { prefs }
+                bind<SettingsRepository>() with singleton { FakeSettingsRepository(localUuid = LOCAL_UUID) }
+                bind<UserRepository>() with singleton { userRepository }
                 bind<MeshDatabase>() with singleton { db }
                 bind<AppServer>() with singleton { appServer }
                 bind<ConversationRepository>() with singleton { conversationRepository }
             }
-        return ChatScreenViewModel(di, SavedStateHandle(args))
+        return ChatScreenViewModel(di, SavedStateHandle(), InetAddress.getByName(address), conversationId)
     }
 
-    private fun message(
-        content: String,
-        chat: String = CHAT,
-    ) = Message(id = 0, dateReceived = 1, content = content, sender = "Peer", chat = chat)
+    private fun message(content: String) = Message(id = 0, dateReceived = 1, content = content, sender = "Peer", chat = CHAT)
 
-    private fun ChatScreenViewModel.awaitState(predicate: (ChatScreenModel) -> Boolean): ChatScreenModel =
-        runBlocking { withTimeout(2_000) { uiState.first(predicate) } }
-
-    // Waits for the coroutines this send launches, but not the init collectors,
-    // which never finish.
-    private fun ChatScreenViewModel.sendAndWait(
-        text: String,
-        address: InetAddress = peerAddress,
-    ) = runBlocking {
+    // Joins only the coroutines this call launches, not the collectors that never end.
+    private suspend fun ChatScreenViewModel.sendAndWait(send: ChatScreenViewModel.() -> Unit) {
         val job = viewModelScope.coroutineContext.job
         val running = job.children.toSet()
-        sendChatMessage(address, text, null)
-        withTimeout(2_000) {
-            job.children
-                .filterNot { it in running }
-                .toList()
-                .joinAll()
-        }
+        send()
+        job.children
+            .filterNot { it in running }
+            .toList()
+            .joinAll()
     }
 
-    private fun ChatScreenViewModel.currentState(): ChatScreenModel = awaitState { true }
+    private suspend fun ChatScreenViewModel.sendAndWait(text: String) = sendAndWait { sendChatMessage(text) }
 
     // --- Which chat is read ---
 
     @Test
-    fun `messages come from the Room flow for the chat built from both uuids`() {
-        val stored = listOf(message("hi"))
-        messagesFlow.tryEmit(stored)
+    fun `messages come from the Room flow for the chat built from both uuids`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val stored = listOf(message("hi"))
+            messagesFlow.tryEmit(stored)
 
-        val vm = buildVm()
+            val vm = buildVm()
+            advanceUntilIdle()
 
-        assertEquals(stored, vm.awaitState { it.allChatMessages.isNotEmpty() }.allChatMessages)
-        verify { dao.getChatMessagesFlow(CHAT) }
-    }
-
-    @Test
-    fun `a passed conversation id is the chat that is read`() {
-        buildVm(conversationId = "stored-chat")
-
-        verify(timeout = 2_000) { dao.getChatMessagesFlow("stored-chat") }
-    }
-
-    @Test
-    fun `stored messages show from the one-shot read before the flow emits`() {
-        val stored = listOf(message("from disk"))
-        every { dao.getChatMessagesSync(CHAT) } returns stored
-
-        val vm = buildVm()
-
-        assertEquals(stored, vm.awaitState { it.allChatMessages.isNotEmpty() }.allChatMessages)
-    }
-
-    @Test
-    fun `the online test device reads its chat and its device-name chat`() {
-        buildVm(address = TestDeviceService.TEST_DEVICE_IP, user = null)
-
-        verify(timeout = 2_000) {
-            dao.getChatMessagesFlowMultipleNames(
-                listOf("local-user-test-device-uuid", TestDeviceService.TEST_DEVICE_NAME),
-            )
+            assertEquals(stored, vm.state.value.messages)
+            verify { dao.getChatMessagesFlow(CHAT) }
         }
-    }
 
     @Test
-    fun `the offline test device reads its chat and its device-name chat`() {
-        buildVm(address = TestDeviceService.TEST_DEVICE_IP_OFFLINE, user = null)
+    fun `a passed conversation id is the chat that is read`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            buildVm(conversationId = "stored-chat")
+            advanceUntilIdle()
 
-        verify(timeout = 2_000) {
-            dao.getChatMessagesFlowMultipleNames(
-                listOf("local-user-offline-test-device-uuid", TestDeviceService.TEST_DEVICE_NAME_OFFLINE),
-            )
+            verify { dao.getChatMessagesFlow("stored-chat") }
         }
-    }
 
     @Test
-    fun `deviceName is the stored user's name`() {
-        assertEquals("Peer", buildVm().currentState().deviceName)
-    }
+    fun `the online test device reads its chat and its device-name chat`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            buildVm(address = TestDeviceService.TEST_DEVICE_IP, user = null)
+            advanceUntilIdle()
+
+            verify {
+                dao.getChatMessagesFlowMultipleNames(listOf("local-user-test-device-uuid", TestDeviceService.TEST_DEVICE_NAME))
+            }
+        }
 
     @Test
-    fun `deviceName is Unknown when no user has the address`() {
-        assertEquals("Unknown", buildVm(user = null).currentState().deviceName)
-    }
+    fun `the offline test device reads its chat and its device-name chat`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            buildVm(address = TestDeviceService.TEST_DEVICE_IP_OFFLINE, user = null)
+            advanceUntilIdle()
+
+            verify {
+                dao.getChatMessagesFlowMultipleNames(
+                    listOf("local-user-offline-test-device-uuid", TestDeviceService.TEST_DEVICE_NAME_OFFLINE),
+                )
+            }
+        }
+
+    @Test
+    fun `peerName is the stored user's name`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+            advanceUntilIdle()
+
+            assertEquals("Peer", vm.state.value.peerName)
+        }
+
+    @Test
+    fun `peerName is null when no user has the address`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm(user = null)
+            advanceUntilIdle()
+
+            assertNull(vm.state.value.peerName)
+        }
 
     // --- Peer status ---
 
     @Test
-    fun `a peer going offline sets the offline warning`() {
+    fun `isPeerOnline is read from the status map before the dispatcher runs`() {
         statusMap.value = mapOf(PEER_IP to true)
+
         val vm = buildVm()
 
-        statusMap.value = mapOf(PEER_IP to false)
-
-        assertNotNull(vm.awaitState { it.offlineWarning != null }.offlineWarning)
+        assertTrue(vm.state.value.isPeerOnline)
     }
 
     @Test
-    fun `a peer coming back online clears the offline warning`() {
-        statusMap.value = mapOf(PEER_IP to true)
-        val vm = buildVm()
-        statusMap.value = mapOf(PEER_IP to false)
-        vm.awaitState { it.offlineWarning != null }
+    fun `isPeerOnline follows the status map`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+            advanceUntilIdle()
 
-        statusMap.value = mapOf(PEER_IP to true)
+            statusMap.value = mapOf(PEER_IP to true)
+            advanceUntilIdle()
+            assertTrue(vm.state.value.isPeerOnline)
 
-        assertNull(vm.awaitState { it.offlineWarning == null }.offlineWarning)
-    }
-
-    @Test
-    fun `a peer coming online reloads the chat's messages`() {
-        val vm = buildVm()
-        verify(timeout = 2_000) { dao.getChatMessagesSync(CHAT) }
-        val refreshed = listOf(message("while away"))
-        every { dao.getChatMessagesSync(CHAT) } returns refreshed
-
-        statusMap.value = mapOf(PEER_IP to true)
-
-        assertEquals(refreshed, vm.awaitState { it.allChatMessages.isNotEmpty() }.allChatMessages)
-    }
+            statusMap.value = mapOf(PEER_IP to false)
+            advanceUntilIdle()
+            assertFalse(vm.state.value.isPeerOnline)
+        }
 
     @Test
-    fun `status is not watched for the placeholder or the offline test address`() {
-        buildVm(address = "0.0.0.0", user = null)
-        buildVm(address = TestDeviceService.TEST_DEVICE_IP_OFFLINE, user = null)
+    fun `status is not watched for the placeholder or the offline test address`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            statusMap.value = mapOf("0.0.0.0" to true, TestDeviceService.TEST_DEVICE_IP_OFFLINE to true)
 
-        verify(exactly = 0) { DeviceStatusManager.deviceStatusMap }
-    }
+            val placeholder = buildVm(address = "0.0.0.0", user = null)
+            val offlineTestDevice = buildVm(address = TestDeviceService.TEST_DEVICE_IP_OFFLINE, user = null)
+            advanceUntilIdle()
+
+            assertFalse(placeholder.state.value.isPeerOnline)
+            assertFalse(offlineTestDevice.state.value.isPeerOnline)
+            verify(exactly = 0) { DeviceStatusManager.deviceStatusMap }
+        }
 
     // --- Sending ---
 
     @Test
-    fun `a send stores the message as Me in this chat`() {
-        val vm = buildVm()
+    fun `a send stores the message as Me in this chat`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
 
-        vm.sendAndWait("hello")
+            vm.sendAndWait("hello")
 
-        coVerify(exactly = 1) {
-            dao.addMessage(match { it.content == "hello" && it.sender == "Me" && it.chat == CHAT && it.file == null })
+            coVerify(exactly = 1) {
+                dao.addMessage(match { it.content == "hello" && it.sender == "Me" && it.chat == CHAT && it.file == null })
+            }
         }
-    }
 
     @Test
-    fun `a send to a known peer updates its conversation`() {
-        val vm = buildVm()
+    fun `a send made before the user lookup finishes waits for it`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val lookup = CompletableDeferred<UserEntity?>()
+            val vm = buildVm()
+            // The lookup is queued, not yet run, so this stub is the one it meets.
+            coEvery { userRepository.getUserByIp(PEER_IP) } coAnswers { lookup.await() }
 
-        vm.sendAndWait("hello")
+            vm.sendChatMessage("early")
+            advanceUntilIdle()
+            coVerify(exactly = 0) { dao.addMessage(match { it.content == "early" }) }
 
-        coVerify(exactly = 1) { conversationRepository.getOrCreateConversation(LOCAL_UUID, peer) }
-        coVerify(exactly = 1) { conversationRepository.updateWithMessage("conv", match { it.content == "hello" }) }
-    }
-
-    @Test
-    fun `pins a bug - a passed conversation id with dashed uuids gives the wrong peer uuid`() {
-        val vm = buildVm(conversationId = CHAT)
-
-        vm.sendAndWait("hello")
-
-        // split("-") cuts the uuids themselves, so the first fragment wins.
-        coVerify(exactly = 1) {
-            conversationRepository.getOrCreateConversation(LOCAL_UUID, peer.copy(uuid = "aaaa"))
+            lookup.complete(peer)
+            advanceUntilIdle()
+            coVerify(exactly = 1) { dao.addMessage(match { it.content == "early" && it.chat == CHAT }) }
         }
-    }
 
     @Test
-    fun `a send to an unknown peer leaves conversations alone`() {
-        val vm = buildVm(user = null)
+    fun `a send to a known peer updates its conversation`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
 
-        vm.sendAndWait("hello")
+            vm.sendAndWait("hello")
 
-        coVerify(exactly = 0) { conversationRepository.getOrCreateConversation(any(), any()) }
-    }
-
-    @Test
-    fun `a delivered send leaves nothing undelivered`() {
-        statusMap.value = mapOf(PEER_IP to true)
-        val vm = buildVm()
-
-        vm.sendAndWait("hello")
-
-        coVerify(exactly = 1) { appServer.sendChatMessageWithStatus(peerAddress, any(), "hello", null) }
-        assertEquals(emptyList<String>(), vm.currentState().undelivered)
-        verify(exactly = 0) { DeviceStatusManager.verifyDeviceStatus(any()) }
-    }
+            coVerify(exactly = 1) { conversationRepository.getOrCreateConversation(LOCAL_UUID, peer) }
+            coVerify(exactly = 1) { conversationRepository.updateWithMessage("conv", match { it.content == "hello" }) }
+        }
 
     @Test
-    fun `an undelivered send is listed, warned about, and the peer is rechecked`() {
-        statusMap.value = mapOf(PEER_IP to true)
-        coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } returns false
-        val vm = buildVm()
+    fun `a passed conversation id still updates the peer's own conversation`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm(conversationId = CHAT)
 
-        vm.sendAndWait("hello")
+            vm.sendAndWait("hello")
 
-        val state = vm.currentState()
-        assertEquals(listOf("hello"), state.undelivered)
-        assertNotNull(state.offlineWarning)
-        verify(exactly = 1) { DeviceStatusManager.verifyDeviceStatus(PEER_IP) }
-    }
+            coVerify(exactly = 1) { conversationRepository.getOrCreateConversation(LOCAL_UUID, peer) }
+        }
 
     @Test
-    fun `a send that throws is listed as undelivered`() {
-        statusMap.value = mapOf(PEER_IP to true)
-        coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } throws IllegalStateException("socket")
-        val vm = buildVm()
+    fun `a send to an unknown peer leaves conversations alone`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm(user = null)
 
-        vm.sendAndWait("hello")
+            vm.sendAndWait("hello")
 
-        assertEquals(listOf("hello"), vm.currentState().undelivered)
-    }
-
-    @Test
-    fun `a send while the peer is offline is listed and never reaches the server`() {
-        val vm = buildVm()
-
-        vm.sendAndWait("hello")
-
-        assertEquals(listOf("hello"), vm.currentState().undelivered)
-        coVerify(exactly = 0) { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) }
-    }
+            coVerify(exactly = 0) { conversationRepository.getOrCreateConversation(any(), any()) }
+        }
 
     @Test
-    fun `a new send clears the earlier undelivered list`() {
-        val vm = buildVm()
-        vm.sendAndWait("first")
+    fun `a delivered send leaves nothing undelivered`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            statusMap.value = mapOf(PEER_IP to true)
+            val vm = buildVm()
 
-        vm.sendAndWait("second")
+            vm.sendAndWait("hello")
 
-        assertEquals(listOf("second"), vm.currentState().undelivered)
-    }
+            coVerify(exactly = 1) { appServer.sendChatMessageWithStatus(peerAddress, any(), "hello", null) }
+            assertEquals(emptyList<String>(), vm.state.value.undelivered)
+            verify(exactly = 0) { DeviceStatusManager.verifyDeviceStatus(any()) }
+        }
 
     @Test
-    fun `addOutgoingTransfer hands the file to the server`() {
-        val uri = mockk<Uri>()
-        val transfer = AppServer.OutgoingTransferInfo(id = 1, name = "f", uri = uri, toHost = peerAddress, size = 1)
-        every { appServer.addOutgoingTransfer(uri, peerAddress) } returns transfer
+    fun `an undelivered send is listed and the peer is rechecked`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            statusMap.value = mapOf(PEER_IP to true)
+            coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } returns false
+            val vm = buildVm()
 
-        assertEquals(transfer, buildVm().addOutgoingTransfer(uri, peerAddress))
-    }
+            vm.sendAndWait("hello")
+
+            assertEquals(listOf("hello"), vm.state.value.undelivered)
+            verify(exactly = 1) { DeviceStatusManager.verifyDeviceStatus(PEER_IP) }
+        }
+
+    @Test
+    fun `a send that throws is listed as undelivered`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            statusMap.value = mapOf(PEER_IP to true)
+            coEvery { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) } throws IllegalStateException("socket")
+            val vm = buildVm()
+
+            vm.sendAndWait("hello")
+
+            assertEquals(listOf("hello"), vm.state.value.undelivered)
+        }
+
+    @Test
+    fun `a send while the peer is offline is listed and never reaches the server`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+
+            vm.sendAndWait("hello")
+
+            assertEquals(listOf("hello"), vm.state.value.undelivered)
+            coVerify(exactly = 0) { appServer.sendChatMessageWithStatus(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `a new send clears the earlier undelivered list`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+            vm.sendAndWait("first")
+
+            vm.sendAndWait("second")
+
+            assertEquals(listOf("second"), vm.state.value.undelivered)
+        }
+
+    // --- Files ---
+
+    @Test
+    fun `a picked file starts a transfer and posts its name in the chat`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val uri = mockk<Uri>()
+            every { appServer.addOutgoingTransfer(uri, peerAddress) } returns
+                AppServer.OutgoingTransferInfo(id = 1, name = "photo.jpg", uri = uri, toHost = peerAddress, size = 1)
+            val vm = buildVm()
+
+            vm.sendAndWait { onFilePicked(uri) }
+
+            verify(exactly = 1) { appServer.addOutgoingTransfer(uri, peerAddress) }
+            coVerify(exactly = 1) { dao.addMessage(match { it.content == "File photo.jpg was sent" && it.chat == CHAT }) }
+        }
 
     private companion object {
         const val LOCAL_UUID = "aaaa-1111"

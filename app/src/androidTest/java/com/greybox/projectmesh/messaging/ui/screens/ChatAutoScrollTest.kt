@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.dp
 import com.greybox.projectmesh.messaging.data.entities.Message
-import com.greybox.projectmesh.messaging.ui.models.ChatScreenModel
 import com.greybox.projectmesh.ui.theme.AppTheme
 import com.greybox.projectmesh.ui.theme.ProjectMeshTheme
 import org.junit.Rule
@@ -36,7 +35,7 @@ class ChatAutoScrollTest {
     fun openingAChat_showsTheNewestMessage() {
         rule.setContent {
             ProjectMeshTheme(appTheme = AppTheme.LIGHT) {
-                DisplayAllMessages(ChatScreenModel(allChatMessages = messages(40)), onClickButton = {})
+                DisplayAllMessages(messages(40))
             }
         }
 
@@ -45,14 +44,14 @@ class ChatAutoScrollTest {
 
     @Test
     fun sendingAMessage_scrollsToIt() {
-        val state = mutableStateOf(ChatScreenModel(allChatMessages = messages(40)))
+        val state = mutableStateOf(messages(40))
         rule.setContent {
             ProjectMeshTheme(appTheme = AppTheme.LIGHT) {
-                DisplayAllMessages(state.value, onClickButton = {})
+                DisplayAllMessages(state.value)
             }
         }
 
-        rule.runOnIdle { state.value = state.value.copy(allChatMessages = messages(41)) }
+        rule.runOnIdle { state.value = messages(41) }
 
         rule.onNodeWithText("Message 41").assertIsDisplayed()
     }
@@ -64,7 +63,7 @@ class ChatAutoScrollTest {
         rule.setContent {
             ProjectMeshTheme(appTheme = AppTheme.LIGHT) {
                 Box(Modifier.height(height.value)) {
-                    DisplayAllMessages(ChatScreenModel(allChatMessages = messages(40)), onClickButton = {})
+                    DisplayAllMessages(messages(40))
                 }
             }
         }
@@ -81,7 +80,7 @@ class ChatAutoScrollTest {
         rule.setContent {
             ProjectMeshTheme(appTheme = AppTheme.LIGHT) {
                 Box(Modifier.height(height.value)) {
-                    DisplayAllMessages(ChatScreenModel(allChatMessages = messages(40)), onClickButton = {})
+                    DisplayAllMessages(messages(40))
                 }
             }
         }
