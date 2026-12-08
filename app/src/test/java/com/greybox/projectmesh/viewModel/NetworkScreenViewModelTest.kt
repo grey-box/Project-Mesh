@@ -5,6 +5,7 @@ import com.greybox.projectmesh.DeviceStatusManager
 import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testing.TestDeviceEntry
 import com.greybox.projectmesh.testutil.MainDispatcherRule
+import com.greybox.projectmesh.user.UserRepository
 import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
 import com.ustadmobile.meshrabiya.vnet.LocalNodeState
 import com.ustadmobile.meshrabiya.vnet.VirtualNode
@@ -49,6 +50,8 @@ class NetworkScreenViewModelTest {
     private val nodeState = MutableStateFlow(LocalNodeState())
     private val node: AndroidVirtualNode = mockk { every { state } returns nodeState }
     private val appServer: AppServer = mockk(relaxed = true)
+    private val names = MutableStateFlow(emptyMap<String, String>())
+    private val users: UserRepository = mockk { every { connectedUserNames() } returns names }
 
     @Before
     fun setUp() {
@@ -69,6 +72,7 @@ class NetworkScreenViewModelTest {
         val di = DI {
             bind<AndroidVirtualNode>() with singleton { node }
             bind<AppServer>() with singleton { appServer }
+            bind<UserRepository>() with singleton { users }
         }
         return NetworkScreenViewModel(di, SavedStateHandle())
     }
@@ -162,4 +166,16 @@ class NetworkScreenViewModelTest {
         verify(exactly = 1) { appServer.requestRemoteUserInfo(addr, any()) }
         verify(exactly = 1) { appServer.pushUserInfoTo(addr, any()) }
     }
+
+    @Test
+    fun `device names follow the user repository`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+            advanceUntilIdle()
+
+            names.value = mapOf("192.168.0.5" to "Pixel")
+            advanceUntilIdle()
+
+            assertEquals(mapOf("192.168.0.5" to "Pixel"), vm.state.value.deviceNames)
+        }
 }

@@ -10,20 +10,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.viewModel.PingScreenViewModel
-import com.greybox.projectmesh.viewModel.SelectDestNodeScreenModel
 import com.greybox.projectmesh.viewModel.SelectDestNodeScreenViewModel
+import com.greybox.projectmesh.viewModel.SelectDestNodeUiState
+import com.greybox.projectmesh.viewModel.SelectDestPhase
 import org.kodein.di.compose.localDI
 import com.greybox.projectmesh.extension.WifiListItem
 import com.greybox.projectmesh.ui.theme.MeshTheme
+import com.ustadmobile.meshrabiya.ext.addressToDotNotation
 @Composable
 fun SelectDestNodeScreen(
     uris: List<Uri>,
@@ -32,12 +35,16 @@ fun SelectDestNodeScreen(
         factory = ViewModelFactory(
             di = localDI(),
             owner = LocalSavedStateRegistryOwner.current,
-            vmFactory = { di, savedStateHandle -> SelectDestNodeScreenViewModel(di, savedStateHandle, uris, popBackWhenDone) },
+            vmFactory = { di, savedStateHandle -> SelectDestNodeScreenViewModel(di, savedStateHandle, uris) },
             defaultArgs = null,
         )
     )
 ) {
-    val uiState by viewModel.uiState.collectAsState(SelectDestNodeScreenModel())
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val phase = uiState.phase
+    LaunchedEffect(phase) {
+        if (phase is SelectDestPhase.Sent) popBackWhenDone()
+    }
     DisplayAllNodesToSelect(
         uiState = uiState,
         onClickReceiver = viewModel::onClickReceiver,
@@ -46,10 +53,16 @@ fun SelectDestNodeScreen(
 
 @Composable
 fun DisplayAllNodesToSelect(
-    uiState: SelectDestNodeScreenModel,
+    uiState: SelectDestNodeUiState,
     onClickReceiver: (Int) -> Unit,
 ) {
-    val inProgressDevice = uiState.contactingInProgressDevice
+    // Sent keeps the spinner up so the list does not flash back before the screen pops.
+    val inProgressDevice =
+        when (val phase = uiState.phase) {
+            SelectDestPhase.Choosing -> null
+            is SelectDestPhase.Contacting -> phase.device
+            is SelectDestPhase.Sent -> phase.device
+        }
     LazyColumn(
         modifier = Modifier.fillMaxSize()
     ){
@@ -77,6 +90,7 @@ fun DisplayAllNodesToSelect(
                 WifiListItem(
                     wifiAddress = entry.key,
                     wifiEntry = entry.value,
+                    name = uiState.deviceNames[entry.key.addressToDotNotation()],
                     onClick = {
                         onClickReceiver(entry.key)
                     }

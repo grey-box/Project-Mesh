@@ -52,7 +52,6 @@ fun AppNavHost(
     onScreenChanged: (String) -> Unit,         
 ) = withDI(di)
 {
-   // val appServer: AppServer by di.instance()
     val navController = rememberNavController()
     // Observe the current route directly through the back stack entry
     val currentRoute = navController.currentBackStackEntryFlow.collectAsState(initial = null)
@@ -143,7 +142,6 @@ fun AppNavHost(
             
             //I'm guessing I can put my Chat button here?
             composable(BottomNavItem.Chat.route) {
-                // Show a list of nodes, let the user pick one
                 ScreenPane(stringResource(R.string.chat)) {
                     ConversationsHomeScreen(
                         onConversationSelected = { userIdentifier ->
@@ -155,30 +153,6 @@ fun AppNavHost(
                         }
                     )
                 }
-                /*
-                ChatNodeListScreen(
-                    onNodeSelected = { ip ->
-                        val remoteAddr = InetAddress.getByName(ip)
-                        Timber.tag("ChatHandshake").d("Node selected with IP: $ip, remoteAddr:
-                        $remoteAddr")
-
-                        // Request remote user info
-                        Timber.tag("ChatHandshake").d("Requesting remote user info from:
-                        ${remoteAddr
-                        .hostAddress}")
-                        appServer.requestRemoteUserInfo(remoteAddr)
-
-                        // Push local user info to remote node
-                        Timber.tag("ChatHandshake").d("Pushing local user info to: ${remoteAddr
-                        .hostAddress}")
-                        appServer.pushUserInfoTo(remoteAddr)
-
-                        // Navigate to the chat screen
-                        navController.navigate("chatScreen/$ip")
-                    }
-
-                )
-                */
             }
 
             //handle ip address chat screen properly

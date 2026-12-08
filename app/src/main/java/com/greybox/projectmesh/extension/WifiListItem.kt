@@ -22,16 +22,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import com.greybox.projectmesh.GlobalApp
 import com.ustadmobile.meshrabiya.ext.addressToDotNotation
 import com.ustadmobile.meshrabiya.vnet.VirtualNode
-import kotlinx.coroutines.runBlocking
 import com.greybox.projectmesh.ui.theme.MeshTheme
 @Composable
 // Display a single connected wifi station
 fun WifiListItem(
     wifiAddress: Int,
     wifiEntry: VirtualNode.LastOriginatorMessage,
+    name: String?,
     onClick: ((nodeAddress: String) -> Unit)? = null,
 ){
     val wifiAddressDotNotation = wifiAddress.addressToDotNotation()
@@ -61,14 +60,7 @@ fun WifiListItem(
             )
         },
         headlineContent = {
-            // obtain the device name according to the ip address
-            val user = runBlocking {
-                GlobalApp.GlobalUserRepo.userRepository.getUserByIp(wifiAddressDotNotation)
-            }
-            // getUserByIp already returns null for an unknown node, so the fallback is the
-            // only "not found" state there is. The previous `if (device != null)` could never
-            // be false once the elvis had run, so the "Loading..." branch was unreachable.
-            Text(text = user?.name ?: "Unknown", fontWeight = FontWeight.Bold)
+            Text(text = name ?: "Unknown", fontWeight = FontWeight.Bold)
         },
         supportingContent = {
             Text(text = wifiAddressDotNotation)

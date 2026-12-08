@@ -1,51 +1,45 @@
 package com.greybox.projectmesh.viewModel
 
-import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.greybox.projectmesh.arch.StateViewModel
 import com.greybox.projectmesh.server.AppServer
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import com.greybox.projectmesh.user.UserRepository
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.kodein.di.DI
+import org.kodein.di.DIAware
 import org.kodein.di.instance
 
-data class SendScreenModel(
-    val outgoingTransfers: List<AppServer.OutgoingTransferInfo> = emptyList()
+@Immutable
+data class SendUiState(
+    val outgoingTransfers: List<AppServer.OutgoingTransferInfo> = emptyList(),
+    // Keyed by IP address. A missing entry means the name is not known yet.
+    val deviceNames: Map<String, String> = emptyMap(),
 )
 
 class SendScreenViewModel(
     di: DI,
     savedStateHandle: SavedStateHandle,
-    private val onSwitchToSelectDestNode: (List<Uri>) -> Unit
-): ViewModel() {
-    // _uiState will be updated whenever there is a change in the UI state
-    private val _uiState = MutableStateFlow(SendScreenModel())
-    // uiState is a read-only property that shows the current UI state
-    val uiState: Flow<SendScreenModel> = _uiState.asStateFlow()
-    private val appServer: AppServer by di.instance()
+) : StateViewModel<SendUiState>(SendUiState()),
+    DIAware {
+    override val di = di
+    private val appServer: AppServer by instance()
+    private val userRepository: UserRepository by instance()
 
     init {
-        viewModelScope.launch{
-            appServer.outgoingTransfers.collect{
-                _uiState.update { prev ->
-                    prev.copy(
-                        outgoingTransfers = it
-                    )
-                }
-
-            }
-        }
+        appServer.outgoingTransfers
+            .onEach { transfers -> setState { copy(outgoingTransfers = transfers) } }
+            .launchIn(viewModelScope)
+        userRepository
+            .connectedUserNames()
+            .onEach { names -> setState { copy(deviceNames = names) } }
+            .launchIn(viewModelScope)
     }
 
-    fun onFileChosen(uris: List<Uri>){//Can we copy this to the Chat screen model?
-        onSwitchToSelectDestNode(uris)
-    }
-
-    fun onDelete(transfer: AppServer.OutgoingTransferInfo){
+    fun onDelete(transfer: AppServer.OutgoingTransferInfo) {
         viewModelScope.launch {
             appServer.removeOutgoingTransfer(transfer.id)
         }

@@ -34,7 +34,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,17 +46,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.greybox.projectmesh.GlobalApp
 import com.greybox.projectmesh.R
 import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.components.MeshScreenScaffold
 import com.greybox.projectmesh.ui.theme.TransparentButton
-import com.greybox.projectmesh.viewModel.SendScreenModel
 import com.greybox.projectmesh.viewModel.SendScreenViewModel
+import com.greybox.projectmesh.viewModel.SendUiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.kodein.di.compose.localDI
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import com.greybox.projectmesh.ui.theme.ProjectMeshTheme
@@ -70,19 +68,18 @@ fun SendScreen(
         factory = ViewModelFactory(
             di = localDI(),
             owner = LocalSavedStateRegistryOwner.current,
-            vmFactory = { di, savedStateHandle -> SendScreenViewModel(di, savedStateHandle, onSwitchToSelectDestNode)},
+            vmFactory = { di, savedStateHandle -> SendScreenViewModel(di, savedStateHandle) },
             defaultArgs = null,
         )
     ),
 ) {
-    // declare the UI state
-    val uiState: SendScreenModel by viewModel.uiState.collectAsState(SendScreenModel())
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
     // File picker launcher
     val openDocumentLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ){ uris ->
         if (uris.isNotEmpty()){
-            viewModel.onFileChosen(uris)
+            onSwitchToSelectDestNode(uris)
         }
     }
 //    Box(modifier = Modifier.fillMaxSize()){
@@ -122,7 +119,7 @@ fun SendScreen(
 // Display all the pending transfers
 fun DisplayAllPendingTransfers(
     viewModel: SendScreenViewModel,
-    uiState: SendScreenModel,
+    uiState: SendUiState,
 ){
     val coroutineScope = rememberCoroutineScope()
     // With "Remove animations" on, a swiped-away transfer disappears at once instead of
@@ -182,14 +179,7 @@ fun DisplayAllPendingTransfers(
                                     val byteTransferred: Int = transfer.transferred
                                     val byteSize: Int = transfer.size
                                     val toHostAddress = transfer.toHost.hostAddress
-                                    val deviceName = toHostAddress?.let { ipStr ->
-                                        runBlocking {
-                                            GlobalApp.GlobalUserRepo.userRepository.getUserByIp(ipStr)?.name
-                                        }
-                                    }
-//                                    val deviceName = toHostAddress?.let {
-//                                        GlobalApp.DeviceInfoManager.getDeviceName(it)
-//                                    }
+                                    val deviceName = toHostAddress?.let { uiState.deviceNames[it] }
                                     if (deviceName != null) {
                                         Text("To: ${deviceName} (${toHostAddress})")
                                     } else {
