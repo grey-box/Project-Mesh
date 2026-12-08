@@ -92,28 +92,6 @@
     <!-- Empty chat, peer offline. Nothing resends messages, so do not promise delivery. -->
     <string name="chat_peer_offline_hint">You can send messages again when the other device is back in range.</string>
 
-    <!--
-      User-facing error copy.
-
-      These replace four places that interpolated a raw exception message straight into
-      the UI, producing text like "java.net.SocketTimeoutException: failed to connect to
-      /192.168.49.1 (port 9614) after 10000ms". That is a log line, not a sentence: it
-      tells a non-technical user nothing about what happened or what to do, and for
-      someone with a reading or processing disability it is an unreadable wall. WCAG 2.1
-      SC 3.3.1 (Error Identification) asks that the error be described to the user in
-      text; SC 3.3.3 (Error Suggestion) asks that a next step be offered where one exists.
-      The exception still goes to Timber, where it belongs.
-    -->
-    <!--
-      Only the two sites that render inside a composable are here. The other two are set
-      in a ViewModel, which has no Context and so cannot resolve a resource; those carry
-      readable English inline instead. Routing them through a resource provider is a
-      localisation follow-up, not an accessibility one — the copy is already
-      understandable, it just is not yet translatable.
-    -->
-    <string name="error_conversation_load">This conversation could not be opened. It may have been deleted.</string>
-    <string name="error_file_open">This file could not be opened. No app on this device can display this file type.</string>
-
     <!-- Error messages -->
     <string name="error_wifi_off">Wifi is Turned Off. Please Start or Join a Mesh Network</string>
     <string name="error_link_no_config">Invalid Mesh Connect Link. Retry New Link or Use QR Code</string>
