@@ -12,7 +12,6 @@ import com.ustadmobile.meshrabiya.ext.addressToByteArray
 import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
 import com.ustadmobile.meshrabiya.vnet.LocalNodeState
 import com.ustadmobile.meshrabiya.vnet.VirtualNode
-import com.ustadmobile.meshrabiya.vnet.wifi.state.WifiStationState
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.kodein.di.DI
@@ -32,7 +31,6 @@ data class NodeItem(
 @Immutable
 data class NetworkUiState(
     val nodes: List<NodeItem> = emptyList(),
-    val connectingSsid: String? = null,
     // Keyed by IP address. A missing entry means the name is not known yet.
     val deviceNames: Map<String, String> = emptyMap(),
 )
@@ -72,15 +70,9 @@ class NetworkScreenViewModel(
     /** The ONE node-state -> UI-state mapping. */
     private fun NetworkUiState.withNodeState(nodeState: LocalNodeState): NetworkUiState {
         val allNodes = nodeState.originatorMessages + testEntry
-        val station = nodeState.wifiState.wifiStationState
         return copy(
             nodes = allNodes.map { (address, entry) ->
                 NodeItem(address = address, ipAddress = address.toIpString(), entry = entry)
-            },
-            connectingSsid = if (station.status == WifiStationState.Status.CONNECTING) {
-                station.config?.ssid
-            } else {
-                null
             },
         )
     }

@@ -9,9 +9,6 @@ import com.greybox.projectmesh.user.UserRepository
 import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
 import com.ustadmobile.meshrabiya.vnet.LocalNodeState
 import com.ustadmobile.meshrabiya.vnet.VirtualNode
-import com.ustadmobile.meshrabiya.vnet.wifi.WifiConnectConfig
-import com.ustadmobile.meshrabiya.vnet.wifi.state.MeshrabiyaWifiState
-import com.ustadmobile.meshrabiya.vnet.wifi.state.WifiStationState
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
@@ -25,7 +22,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -79,19 +75,10 @@ class NetworkScreenViewModelTest {
 
     private fun msg(): VirtualNode.LastOriginatorMessage = mockk(relaxed = true)
 
-    private fun stationState(status: WifiStationState.Status, ssidName: String) =
-        MeshrabiyaWifiState(
-            wifiStationState = WifiStationState(
-                status = status,
-                config = mockk<WifiConnectConfig> { every { ssid } returns ssidName },
-            )
-        )
-
     @Test
     fun `initial state is empty before the node mirror runs`() {
         val vm = buildVm()
         assertTrue(vm.state.value.nodes.isEmpty())
-        assertNull(vm.state.value.connectingSsid)
     }
 
     @Test
@@ -104,23 +91,6 @@ class NetworkScreenViewModelTest {
             val nodes = vm.state.value.nodes
             assertEquals(listOf(peerA, testDeviceAddr), nodes.map { it.address })
             assertEquals(listOf("192.168.0.5", "192.168.0.99"), nodes.map { it.ipAddress })
-        }
-
-    @Test
-    fun `connectingSsid is set only while the station is CONNECTING`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            nodeState.value = LocalNodeState(
-                wifiState = stationState(WifiStationState.Status.CONNECTING, "mesh-ssid")
-            )
-            val vm = buildVm()
-            advanceUntilIdle()
-            assertEquals("mesh-ssid", vm.state.value.connectingSsid)
-
-            nodeState.value = LocalNodeState(
-                wifiState = stationState(WifiStationState.Status.AVAILABLE, "mesh-ssid")
-            )
-            advanceUntilIdle()
-            assertNull(vm.state.value.connectingSsid)
         }
 
     @Test
