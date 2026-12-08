@@ -367,6 +367,9 @@ class AppServer(
         // Check if it is a sending request
         else if(path.startsWith("/send")) {
             mLogger(Log.INFO, "$logPrefix Received incoming transfer request")
+            // The offer is a POST whose body this handler has no use for. The connection
+            // stays open, so bytes left unread would be parsed as the peer's next request.
+            session.parseBody(mutableMapOf())
             // Parse the query parameters from the URL, converting them to a key-value map
             val searchParams = session.queryParameterString.split("&")
                 .map {
