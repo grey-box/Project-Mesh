@@ -2,7 +2,6 @@
 
 package com.greybox.projectmesh.messaging.ui.screens
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -128,8 +127,8 @@ fun ChatScreen(
 
     val context = LocalContext.current
     val pickFileLauncher =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-            uri?.let { viewModel.onFilePicked(it) { name -> context.getString(R.string.chat_file_sent, name) } }
+        rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+            viewModel.onFilesPicked(uris) { name -> context.getString(R.string.chat_file_sent, name) }
         }
     var textMessage by rememberSaveable { mutableStateOf("") }
 

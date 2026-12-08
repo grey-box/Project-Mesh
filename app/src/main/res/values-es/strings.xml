@@ -14,7 +14,6 @@
     <string name="instruction">O, ingrese el URI de conexión a continuación:\n1. Asegúrese de que el Bluetooth esté activado\n2. Permita que todos compartan datos mediante Quick Share\n3. Después de obtener el URI, haga clic en copiar\n4. Pegue el URI en el campo de texto a continuación\n5. Haga clic en "Conectar ingresando URI de Conexión"</string>
     <string name="instruction_start_hotspot">Para compartir el URI de conexión:\n1. Asegúrese de que Bluetooth esté habilitado en este dispositivo\n2. Haga clic en "Compartir URI de Conexión"\n3. Seleccione Quick Share\n4. Elija un dispositivo cercano con el que desea compartir el URI</string>
     <string name="prompt_enter_uri">Ingrese URI de Conexión (Empieza con "meshrabiya://")</string>
-    <string name="send_file">Enviar Archivo</string>
     <string name="from">De</string>
     <string name="status">Estado</string>
     <string name="completed">COMPLETADO</string>
@@ -37,7 +36,6 @@
     <string name="save_to_folder">Guardar en carpeta</string>
 
     <string name="home">Inicio</string>
-    <string name="send">Enviar</string>
 
     <string name="band">Banda</string>
     <string name="hotspot_type">Tipo de punto de acceso</string>
@@ -84,7 +82,6 @@
     <string name="copy">Copiar</string>
     <string name="delete">Eliminar</string>
     <string name="retry">Reintentar</string>
-    <string name="loading">Cargando…</string>
     <string name="unknown_device">Desconocido</string>
     <string name="connection_error_title">Error de conexión</string>
     <string name="already_connected">Ya está conectado a este dispositivo</string>
@@ -115,11 +112,8 @@
     <string name="transfer_status_completed">Completado</string>
     <string name="transfer_status_failed">Fallido</string>
     <string name="transfer_status_declined">Rechazado</string>
-    <string name="transfer_to">Para: %1$s (%2$s)</string>
     <string name="receive_empty_title">Aún no se han recibido archivos</string>
     <string name="receive_empty_body">Los archivos que le envíen otros dispositivos aparecerán aquí.</string>
-    <string name="send_empty_title">Aún no se han enviado archivos</string>
-    <string name="send_empty_body">Toque Enviar Archivo para elegir un archivo y el dispositivo de destino.</string>
     <string name="notification_channel_name">Notificaciones de archivos recibidos</string>
     <string name="notification_channel_description">Notificaciones al recibir un archivo</string>
     <string name="notification_file_received_title">Archivo recibido</string>
@@ -130,7 +124,6 @@
     <string name="mesh_service_stop">Detener</string>
     <string name="network_empty_title">Aún no hay dispositivos en la red</string>
     <string name="network_empty_body">Inicie un punto de acceso o únase a uno desde la pestaña Inicio. Los dispositivos aparecerán aquí cuando estén conectados.</string>
-    <string name="select_dest_contacting">Contactando a %1$s\nEsto puede tardar unos segundos.</string>
     <string name="mesh_status">Estado de la red</string>
     <string name="mesh_ping_hops">Ping: %1$s ms · Saltos: %2$s</string>
     <string name="ping_device_header">Nombre del dispositivo: %1$s, dirección IP: %2$s</string>

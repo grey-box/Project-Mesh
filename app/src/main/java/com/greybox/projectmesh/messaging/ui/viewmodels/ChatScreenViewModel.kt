@@ -44,8 +44,8 @@ data class ChatUiState(
     val undelivered: Set<Long> = emptySet(),
     // Files this peer has offered or sent me, in any status.
     val incomingFiles: List<AppServer.IncomingTransferInfo> = emptyList(),
-    // Files I sent from this screen, keyed by the send time (Message.dateReceived) of
-    // the message that announced each one. In memory only, like undelivered.
+    // Files I sent this peer, keyed by the send time (Message.dateReceived) of the
+    // message that announced each one.
     val sentFiles: Map<Long, AppServer.OutgoingTransferInfo> = emptyMap(),
 )
 
@@ -89,16 +89,18 @@ class ChatScreenViewModel(
         }
 
     init {
-        setState { copy(incomingFiles = appServer.incomingTransfers.value.fromPeer()) }
+        setState {
+            copy(
+                incomingFiles = appServer.incomingTransfers.value.fromPeer(),
+                sentFiles = appServer.outgoingTransfers.value.toPeer(),
+            )
+        }
         appServer.incomingTransfers
             .onEach { transfers -> setState { copy(incomingFiles = transfers.fromPeer()) } }
             .launchIn(viewModelScope)
         appServer.outgoingTransfers
-            .onEach { transfers ->
-                setState {
-                    copy(sentFiles = sentFiles.mapValues { (_, sent) -> transfers.firstOrNull { it.id == sent.id } ?: sent })
-                }
-            }.launchIn(viewModelScope)
+            .onEach { transfers -> setState { copy(sentFiles = transfers.toPeer()) } }
+            .launchIn(viewModelScope)
 
         if (ipAddress != "0.0.0.0" && ipAddress != TestDeviceService.TEST_DEVICE_IP_OFFLINE) {
             val statuses = DeviceStatusManager.deviceStatusMap
@@ -118,6 +120,8 @@ class ChatScreenViewModel(
     private fun Map<String, Boolean>.isPeerOnline() = this[ipAddress] ?: false
 
     private fun List<AppServer.IncomingTransferInfo>.fromPeer() = filter { it.fromHost == virtualAddress }
+
+    private fun List<AppServer.OutgoingTransferInfo>.toPeer() = filter { it.toHost == virtualAddress }.associateBy { it.requestSentTime }
 
     // The echo device stores its replies under its name, not under the chat id.
     private fun messagesFor(peer: Peer): Flow<List<Message>> {
@@ -182,14 +186,17 @@ class ChatScreenViewModel(
     }
 
     // The announcement is worded by the screen, which has the string resources.
-    fun onFilePicked(
-        uri: Uri,
+    fun onFilesPicked(
+        uris: List<Uri>,
         announcement: (fileName: String) -> String,
     ) {
-        val sendTime = System.currentTimeMillis()
-        val transfer = appServer.addOutgoingTransfer(uri, virtualAddress)
-        setState { copy(sentFiles = sentFiles + (sendTime to transfer)) }
-        send(announcement(transfer.name), sendTime)
+        val pickTime = System.currentTimeMillis()
+        uris.forEachIndexed { index, uri ->
+            // A millisecond apart: the send time is what ties each file to its message.
+            val sendTime = pickTime + index
+            val transfer = appServer.addOutgoingTransfer(uri, virtualAddress, sendTime)
+            send(announcement(transfer.name), sendTime)
+        }
     }
 
     fun onAcceptFile(transfer: AppServer.IncomingTransferInfo) {

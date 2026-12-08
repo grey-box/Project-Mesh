@@ -98,7 +98,7 @@ class AppServerFileOfferTest {
         mockkStatic("com.greybox.projectmesh.extension.ContentResolverExtensionKt")
         every { any<ContentResolver>().getUriNameAndSize(any()) } returns UriNameAndSize("a.txt", 1)
 
-        server.addOutgoingTransfer(mockk<Uri>(), InetAddress.getLoopbackAddress(), server.localPort)
+        server.addOutgoingTransfer(mockk<Uri>(), InetAddress.getLoopbackAddress(), requestSentTime = 1, toPort = server.localPort)
 
         val offer = sent.poll(5, TimeUnit.SECONDS)
         assertNotNull(offer)

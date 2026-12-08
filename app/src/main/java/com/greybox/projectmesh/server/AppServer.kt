@@ -28,7 +28,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -131,6 +130,9 @@ class AppServer(
         val name: String,                     // Name of the file being sent
         val uri: Uri,                         // URI of the file to be sent
         val toHost: InetAddress,              // Destination address of the transfer
+        // Send time of the chat message that announced it: how the chat finds the
+        // transfer again after its screen was closed.
+        val requestSentTime: Long,
         val status: Status = Status.PENDING,  // Initial transfer status is PENDING
         val size: Int,                        // Size of the file in bytes
         val transferred: Int = 0,             // Bytes transferred so far
@@ -172,7 +174,7 @@ class AppServer(
     // and manage a list of ongoing file transfers.
     private val _outgoingTransfers = MutableStateFlow(emptyList<OutgoingTransferInfo>())
     // This is the public accessible Flow, used to observe the list of ongoing file transfers
-    val outgoingTransfers: Flow<List<OutgoingTransferInfo>> = _outgoingTransfers.asStateFlow()
+    val outgoingTransfers: StateFlow<List<OutgoingTransferInfo>> = _outgoingTransfers.asStateFlow()
 
     // similar to the previous one, it holds a list of IncomingTransferInfo object.
     private val _incomingTransfers = MutableStateFlow(emptyList<IncomingTransferInfo>())
@@ -696,6 +698,7 @@ class AppServer(
     fun addOutgoingTransfer(//change to json
         uri: Uri,   // The uri of the file to be transferred
         toNode: InetAddress,    // The recipient's IP address
+        requestSentTime: Long,  // Send time of the chat message announcing the file
         toPort: Int = DEFAULT_PORT, // The recipient's port number
     ): OutgoingTransferInfo {
         // generate a unique transfer ID
@@ -713,6 +716,7 @@ class AppServer(
             name = validName,
             uri = uri ,
             toHost = toNode,
+            requestSentTime = requestSentTime,
             size = nameAndSize.size.toInt(),
         )
 
@@ -743,12 +747,6 @@ class AppServer(
             }
         }
         return outgoingTransfer
-    }
-
-    fun removeOutgoingTransfer(transferId: Int) {
-        _outgoingTransfers.update { prev ->
-            prev.filter { it.id != transferId }
-        }
     }
 
     /*
