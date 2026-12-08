@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.res.stringResource
@@ -29,12 +28,21 @@ import com.greybox.projectmesh.R
 import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.components.MeshAvatar
 import com.greybox.projectmesh.components.MeshAvatarSize
+import com.greybox.projectmesh.components.MeshEmptyState
 import com.greybox.projectmesh.messaging.data.entities.Conversation
 import com.greybox.projectmesh.messaging.ui.viewmodels.ConversationsHomeScreenViewModel
 import com.greybox.projectmesh.messaging.ui.viewmodels.ConversationsHomeUiState
-import com.greybox.projectmesh.messaging.utils.MessageUtils
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import org.kodein.di.compose.localDI
+import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Date
 
 @Composable
 fun ConversationsHomeScreen(
@@ -123,6 +131,10 @@ fun ConversationItem(
     conversation: Conversation,
     onClick: () -> Unit
 ) {
+    val stateLabel =
+        stringResource(
+            if (conversation.isOnline) R.string.chat_status_online else R.string.chat_status_offline,
+        )
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -133,9 +145,7 @@ fun ConversationItem(
             // stateDescription puts it where a screen reader expects state to be, so the
             // row reads "Ana, Online, see you at six" rather than leaving a TalkBack user
             // to open a conversation to find out it cannot send. SC 1.4.1 / SC 4.1.2.
-            .semantics {
-                stateDescription = if (conversation.isOnline) "Online" else "Offline"
-            }
+            .semantics { stateDescription = stateLabel }
             .padding(MeshTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -157,23 +167,19 @@ fun ConversationItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ){
-                    Text(
-                        text = conversation.userName,
-                        style = MeshTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                // One line, and weighted: a long name used to push the timestamp off the row.
+                Text(
+                    text = conversation.userName,
+                    style = MeshTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = MeshTheme.spacing.sm),
+                )
 
                 //show the timestamp of the last message
                 Text(
-                    text = if (conversation.lastMessageTime > 0) {
-                        MessageUtils.formatTimestamp(conversation.lastMessageTime)
-                    } else {
-                        ""
-                    },
+                    text = lastMessageTimeLabel(conversation.lastMessageTime),
                     style = MeshTheme.typography.labelSmall,
                     color = MeshTheme.colors.onSurfaceVariant
                 )
@@ -193,7 +199,7 @@ fun ConversationItem(
                 ) {
                     // Last message content
                     Text(
-                        text = conversation.lastMessage ?: "No messages yet",
+                        text = conversation.lastMessage ?: stringResource(R.string.conversation_no_messages),
                         style = MeshTheme.typography.bodyMedium,
                         color = MeshTheme.colors.onSurfaceVariant,
                         maxLines = 1,
@@ -219,90 +225,59 @@ fun ConversationItem(
     }
 }
 
+/**
+ * Today shows the time, yesterday the word, anything older the date. A bare "14:30" made
+ * last week's message look like today's.
+ */
+@Composable
+private fun lastMessageTimeLabel(time: Long): String {
+    if (time <= 0) return ""
+    val zone = ZoneId.systemDefault()
+    val date = Instant.ofEpochMilli(time).atZone(zone).toLocalDate()
+    val today = LocalDate.now(zone)
+    return when (date) {
+        // The phone's own 12/24-hour setting, as in the chat itself.
+        today -> DateFormat.getTimeFormat(LocalContext.current).format(Date(time))
+        today.minusDays(1) -> stringResource(R.string.chat_date_yesterday)
+        else ->
+            DateTimeFormatter
+                .ofLocalizedDate(FormatStyle.SHORT)
+                .withLocale(LocalConfiguration.current.locales[0])
+                .format(date)
+    }
+}
+
 @Composable
 fun EmptyConversationsView() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(MeshTheme.spacing.md),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Chat,
-            contentDescription = null,
-            modifier = Modifier.size(MeshTheme.size.iconEmptyState),
-            tint = MeshTheme.colors.primary
-        )
-
-        Spacer(modifier = Modifier.height(MeshTheme.spacing.md))
-
-        Text(
-            text = "No Conversations Yet",
-            style = MeshTheme.typography.headlineSmall,
-            // Styled as a heading, now declared as one. SC 1.3.1.
-            modifier = Modifier.semantics { heading() }
-        )
-
-        Spacer(modifier = Modifier.height(MeshTheme.spacing.sm))
-
-        Text(
-            text = "Connect with users on the network to start chatting",
-            style = MeshTheme.typography.bodyMedium,
-            color = MeshTheme.colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = MeshTheme.spacing.xl)
-        )
-    }
+    MeshEmptyState(
+        icon = Icons.Default.Chat,
+        title = stringResource(R.string.conversations_empty_title),
+        body = stringResource(R.string.conversations_empty_body),
+    )
 }
 
 @Composable
 fun ErrorView(
     errorMessage: String,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(MeshTheme.spacing.md),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Error,
-            contentDescription = null,
-            modifier = Modifier.size(MeshTheme.size.iconEmptyState),
-            tint = MeshTheme.colors.error
-        )
-
-        Spacer(modifier = Modifier.height(MeshTheme.spacing.md))
-
-        Text(
-            text = "Error Loading Conversations",
-            style = MeshTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() }
-        )
-
-        Spacer(modifier = Modifier.height(MeshTheme.spacing.sm))
-
-        Text(
-            text = errorMessage,
-            style = MeshTheme.typography.bodyMedium,
-            color = MeshTheme.colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = MeshTheme.spacing.xl)
-        )
-
-        Spacer(modifier = Modifier.height(MeshTheme.spacing.md))
-
-        Button(
-            onClick = onRetry,
-            contentPadding = PaddingValues(horizontal = MeshTheme.spacing.md)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
-            Text("Retry")
-        }
-    }
+    MeshEmptyState(
+        icon = Icons.Default.Error,
+        title = stringResource(R.string.conversations_error_title),
+        body = errorMessage,
+        iconTint = MeshTheme.colors.error,
+        action = {
+            Button(
+                onClick = onRetry,
+                contentPadding = PaddingValues(horizontal = MeshTheme.spacing.md),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Refresh,
+                    contentDescription = null,
+                )
+                Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
+                Text(stringResource(R.string.retry))
+            }
+        },
+    )
 }

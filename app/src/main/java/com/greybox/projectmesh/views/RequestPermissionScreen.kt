@@ -1,22 +1,25 @@
 package com.greybox.projectmesh.views
 
 import android.Manifest
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Typeface
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.StyleSpan
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.greybox.projectmesh.R
 
 @Composable
 fun RequestPermissionsScreen(skipPermissions: Boolean) {
@@ -24,6 +27,10 @@ fun RequestPermissionsScreen(skipPermissions: Boolean) {
 
     // Track permission states
     var currentStep by remember { mutableIntStateOf(if (skipPermissions) 6 else 0) }
+    var showBatteryDialog by remember { mutableStateOf(false) }
+    if (showBatteryDialog) {
+        BatteryOptimizationDialog(onDismiss = { showBatteryDialog = false })
+    }
 
     val nearbyWifiPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -112,7 +119,7 @@ fun RequestPermissionsScreen(skipPermissions: Boolean) {
             }
             5 -> { // Handle Battery Optimization
                 if (!isBatteryOptimizationDisabled(context)) {
-                    promptDisableBatteryOptimization(context)
+                    showBatteryDialog = true
                 }
             }
         }
@@ -139,51 +146,43 @@ fun isBatteryOptimizationDisabled(context: Context): Boolean {
     }
 }
 
-/** Function to Prompt User to Disable Battery Optimization */
-fun promptDisableBatteryOptimization(context: Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-        val message = SpannableString(
-            "To ensure uninterrupted background functionality and maintain a stable connection, " +
-                    "please disable battery optimization for this app.\n\n" +
-                    "1. Tap Open Settings below\n\n" +
-                    "2. Tap the dropdown menu at top of page and select All Apps\n\n" +
-                    "3. Scroll to Project Mesh and tap to turn off battery optimization.\n"
-        )
-
-        fun boldify(text: String) {
-            val start = message.indexOf(text)
-            if (start >= 0) {
-                message.setSpan(
-                    StyleSpan(Typeface.BOLD),  // Apply bold
-                    start,
-                    start + text.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
+/** Asks the user to turn off battery optimization, and takes them to the setting. */
+@Composable
+private fun BatteryOptimizationDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.battery_dialog_title)) },
+        text = {
+            // Scrolls: the steps do not fit a small screen at a large font size.
+            Text(
+                text = stringResource(R.string.battery_dialog_body),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    try {
+                        // Navigate to Battery Optimization Settings
+                        val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        // Fallback to App Info screen
+                        val appSettingsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(android.net.Uri.fromParts("package", context.packageName, null))
+                        context.startActivity(appSettingsIntent)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.open_settings))
             }
-        }
-
-        // Bold specific words
-        boldify("Open Settings")
-        boldify("dropdown")
-        boldify("All Apps")
-        boldify("turn off battery optimization")
-
-        AlertDialog.Builder(context)
-            .setTitle("Disable Battery Optimization")
-            .setMessage(message)
-            .setPositiveButton("OPEN SETTINGS") { _, _ ->
-                try {
-                    // Navigate to Battery Optimization Settings
-                    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                    context.startActivity(intent)
-                } catch (e: Exception) {
-                    // Fallback to App Info screen
-                    val appSettingsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(android.net.Uri.fromParts("package", context.packageName, null))
-                    context.startActivity(appSettingsIntent)
-                }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
             }
-            .setNegativeButton("CANCEL", null)
-            .show()
-    }
+        },
+    )
 }

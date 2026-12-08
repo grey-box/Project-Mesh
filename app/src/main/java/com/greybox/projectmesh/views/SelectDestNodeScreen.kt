@@ -27,6 +27,11 @@ import org.kodein.di.compose.localDI
 import com.greybox.projectmesh.extension.WifiListItem
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import com.ustadmobile.meshrabiya.ext.addressToDotNotation
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.ui.res.stringResource
+import com.greybox.projectmesh.R
+import com.greybox.projectmesh.components.MeshEmptyState
 @Composable
 fun SelectDestNodeScreen(
     uris: List<Uri>,
@@ -63,6 +68,14 @@ fun DisplayAllNodesToSelect(
             is SelectDestPhase.Contacting -> phase.device
             is SelectDestPhase.Sent -> phase.device
         }
+    if (inProgressDevice == null && uiState.allNodes.isEmpty()) {
+        MeshEmptyState(
+            icon = Icons.Default.Devices,
+            title = stringResource(R.string.network_empty_title),
+            body = stringResource(R.string.network_empty_body),
+        )
+        return
+    }
     LazyColumn(
         modifier = Modifier.fillMaxSize()
     ){
@@ -77,7 +90,7 @@ fun DisplayAllNodesToSelect(
                     )
                     Text(
                         modifier = Modifier.padding(MeshTheme.spacing.sm),
-                        text = "Contacting $inProgressDevice\nThis might take a few seconds.",
+                        text = stringResource(R.string.select_dest_contacting, inProgressDevice),
                     )
                 }
             }

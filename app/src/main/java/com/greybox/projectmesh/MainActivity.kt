@@ -63,7 +63,6 @@ class MainActivity : ComponentActivity(), DIAware {
 
         setContent {
             val launchedFromNotification = intent?.getBooleanExtra("from_notification", false) ?: false
-            RequestPermissionsScreen(skipPermissions = launchedFromNotification)
 
             val appViewModel: AppViewModel = viewModel(
                 factory = ViewModelFactory(
@@ -81,6 +80,11 @@ class MainActivity : ComponentActivity(), DIAware {
             
 
             val locale = LocaleUtil.applyLocale(context, ui.languageCode)
+            // Themed, so its battery dialog follows the app theme. Outside key(locale), so a
+            // language change does not restart the permission steps.
+            ProjectMeshTheme(appTheme = ui.theme, textSize = ui.textSize) {
+                RequestPermissionsScreen(skipPermissions = launchedFromNotification)
+            }
             key(locale) {
                 ProjectMeshTheme(appTheme = ui.theme, textSize = ui.textSize) {
                     if (!ui.hasRunBefore) {

@@ -557,8 +557,8 @@ fun MessageBubble(
     // Null keeps the bubble inert (previews, tests). When set, a tap opens a small menu
     // with Copy and a long press copies straight away.
     onCopy: (() -> Unit)? = null,
-    copyLabel: String = "Copy",
-    optionsLabel: String = "Message options",
+    copyLabel: String = stringResource(R.string.copy_message),
+    optionsLabel: String = stringResource(R.string.message_options),
     // The last bubble of a run gets a small corner on the sender's side, like a tail.
     endsGroup: Boolean = true,
     notDelivered: Boolean = false,

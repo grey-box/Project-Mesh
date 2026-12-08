@@ -210,7 +210,7 @@ fun meshrabiyaConnectLauncher(
             onResult(
                 ConnectWifiLauncherResult(
                     hotspotConfig = null,
-                    exception = WifiConnectException("We detected your device is trying to connect to a Wi-Fi Direct hotspot, but Wi-Fi is turned off. Please enable Wi-Fi before proceeding."),
+                    exception = WifiConnectException(context.getString(R.string.error_wifi_direct_wifi_off)),
                     isWifiConnected = false,
                 )
             )
@@ -220,7 +220,7 @@ fun meshrabiyaConnectLauncher(
             onResult(
                 ConnectWifiLauncherResult(
                     hotspotConfig = null,
-                    exception = WifiConnectException("5GHz not supported: ${it.ssid} is operating on a 5GHz band, which your device does not support. Please connect to a 2.4GHz network instead."),
+                    exception = WifiConnectException(context.getString(R.string.error_5ghz_unsupported, it.ssid)),
                     isWifiConnected = false,
                 )
             )

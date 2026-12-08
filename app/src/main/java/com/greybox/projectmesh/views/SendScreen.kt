@@ -60,6 +60,11 @@ import org.kodein.di.compose.localDI
 import com.greybox.projectmesh.ui.theme.MeshTheme
 import com.greybox.projectmesh.ui.theme.ProjectMeshTheme
 import com.greybox.projectmesh.ui.theme.rememberReduceMotion
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import com.greybox.projectmesh.components.MeshEmptyState
+import com.greybox.projectmesh.server.AppServer
 
 @Composable
 fun SendScreen(
@@ -106,10 +111,19 @@ fun SendScreen(
             )
         }
     ) { innerPadding ->
-        Column(modifier = Modifier
-            .fillMaxSize()
-            .padding(innerPadding)) {
-            DisplayAllPendingTransfers(viewModel, uiState)
+        if (uiState.outgoingTransfers.isEmpty()) {
+            MeshEmptyState(
+                icon = Icons.Default.Upload,
+                title = stringResource(R.string.send_empty_title),
+                body = stringResource(R.string.send_empty_body),
+                modifier = Modifier.padding(innerPadding),
+            )
+        } else {
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)) {
+                DisplayAllPendingTransfers(viewModel, uiState)
+            }
         }
     }
 }
@@ -165,7 +179,9 @@ fun DisplayAllPendingTransfers(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Delete",
+                                // The button on the row names the action; this is the
+                                // picture behind a swipe already under way.
+                                contentDescription = null,
                                 tint = MeshTheme.colors.onError,
                                 modifier = Modifier.size(MeshTheme.size.iconLg).padding(end = MeshTheme.spacing.sm)
                             )
@@ -180,13 +196,26 @@ fun DisplayAllPendingTransfers(
                                     val byteSize: Int = transfer.size
                                     val toHostAddress = transfer.toHost.hostAddress
                                     val deviceName = toHostAddress?.let { uiState.deviceNames[it] }
-                                    if (deviceName != null) {
-                                        Text("To: ${deviceName} (${toHostAddress})")
-                                    } else {
-                                        Text("To: Loading... (${toHostAddress})")
-                                    }
-                                    Text(stringResource(id = R.string.status) + ": ${transfer.status}")
+                                    Text(
+                                        stringResource(
+                                            R.string.transfer_to,
+                                            deviceName ?: stringResource(R.string.loading),
+                                            toHostAddress.orEmpty(),
+                                        ),
+                                    )
+                                    Text(stringResource(id = R.string.status) + ": " + transferStatusLabel(transfer.status))
                                     Text(stringResource(id = R.string.send) + ": ${autoConvertByte(byteTransferred)} / ${autoConvertByte(byteSize)}")
+                                    TransferProgress(transfer.status, byteTransferred, byteSize)
+                                }
+                            },
+                            // Swipe was the only way to remove a transfer, which shut out
+                            // anyone who cannot make that gesture. Same action, as a button.
+                            trailingContent = {
+                                IconButton(onClick = { viewModel.onDelete(transfer) }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Delete,
+                                        contentDescription = stringResource(R.string.delete),
+                                    )
                                 }
                             },
                             modifier = Modifier.padding(vertical = MeshTheme.spacing.xs)
@@ -196,6 +225,37 @@ fun DisplayAllPendingTransfers(
                 HorizontalDivider()
             }
         }
+    }
+}
+
+/** The transfer state in the user's language, not the enum's name. */
+@Composable
+fun transferStatusLabel(status: AppServer.Status): String =
+    stringResource(
+        when (status) {
+            AppServer.Status.PENDING -> R.string.transfer_status_pending
+            AppServer.Status.IN_PROGRESS -> R.string.transfer_status_in_progress
+            AppServer.Status.COMPLETED -> R.string.transfer_status_completed
+            AppServer.Status.FAILED -> R.string.transfer_status_failed
+            AppServer.Status.DECLINED -> R.string.transfer_status_declined
+        },
+    )
+
+/** A bar while bytes are moving. The byte counts beside it stay as the exact figure. */
+@Composable
+fun TransferProgress(
+    status: AppServer.Status,
+    transferred: Int,
+    size: Int,
+) {
+    if (status == AppServer.Status.IN_PROGRESS && size > 0) {
+        LinearProgressIndicator(
+            progress = { transferred.toFloat() / size },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = MeshTheme.spacing.xs),
+        )
     }
 }
 

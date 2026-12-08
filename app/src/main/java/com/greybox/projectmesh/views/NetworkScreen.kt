@@ -11,6 +11,11 @@ import com.greybox.projectmesh.ViewModelFactory
 import com.greybox.projectmesh.extension.WifiListItem
 import com.greybox.projectmesh.viewModel.NetworkScreenViewModel
 import org.kodein.di.compose.localDI
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Devices
+import androidx.compose.ui.res.stringResource
+import com.greybox.projectmesh.R
+import com.greybox.projectmesh.components.MeshEmptyState
 
 @Composable
 fun NetworkScreen(
@@ -25,6 +30,15 @@ fun NetworkScreen(
     ),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
+
+    if (uiState.nodes.isEmpty()) {
+        MeshEmptyState(
+            icon = Icons.Default.Devices,
+            title = stringResource(R.string.network_empty_title),
+            body = stringResource(R.string.network_empty_body),
+        )
+        return
+    }
 
     // display all the connected stations
     LazyColumn {

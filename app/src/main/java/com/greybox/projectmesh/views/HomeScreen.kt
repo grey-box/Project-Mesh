@@ -1,6 +1,5 @@
 package com.greybox.projectmesh.views
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.Intent
@@ -172,11 +171,11 @@ fun HomeScreen(
     errorMessage?.let { message ->
         AlertDialog(
             onDismissRequest = { errorMessage = null },
-            title = { Text("Connection Error") },
+            title = { Text(stringResource(R.string.connection_error_title)) },
             text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = { errorMessage = null }) {
-                    Text("OK")
+                    Text(stringResource(R.string.ok))
                 }
             }
         )
@@ -252,7 +251,7 @@ fun StartHomeScreen(
                     // Connect device thru wifi connection
                     connectLauncher.launch(hotSpot)
                 }else{
-                    Toast.makeText(context, "Already connected to this device", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.already_connected), Toast.LENGTH_SHORT).show()
                     logger(Log.INFO,"Already connected to this device")
                 }
             } else {
@@ -285,6 +284,30 @@ fun StartHomeScreen(
     // Show warning popup when device does not support STA/AP concurrency
     if (uiState.showConcurrencyWarning) {
         ConcurrencyWarningDialog(onDismiss = onDismissConcurrencyWarning)
+    }
+
+    // Stopping the hotspot disconnects every phone joined to it, so it asks first.
+    var showStopHotspotConfirm by rememberSaveable { mutableStateOf(false) }
+    if (showStopHotspotConfirm) {
+        AlertDialog(
+            onDismissRequest = { showStopHotspotConfirm = false },
+            title = { Text(stringResource(R.string.stop_hotspot_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showStopHotspotConfirm = false
+                        onSetIncomingConnectionsEnabled(false)
+                    },
+                ) {
+                    Text(stringResource(R.string.yes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStopHotspotConfirm = false }) {
+                    Text(stringResource(R.string.no))
+                }
+            },
+        )
     }
 
     // Function to check if Wi-Fi Direct is supported
@@ -403,13 +426,7 @@ fun StartHomeScreen(
             else{
                 Row{
                     TransparentButton(
-                        onClick = {
-                            stopHotspotConfirmationDialog(context) { onConfirm ->
-                                if (onConfirm) {
-                                    onSetIncomingConnectionsEnabled(false)
-                                }
-                            }
-                        },
+                        onClick = { showStopHotspotConfirm = true },
                         modifier = Modifier.padding(MeshTheme.spacing.xs),
                         text = stringResource(id = R.string.stop_hotspot),
                         enabled = true
@@ -463,7 +480,7 @@ fun StartHomeScreen(
                     Row{
                         TransparentButton(onClick = {
                             qrScannerLauncher.launch(ScanOptions().setOrientationLocked(false)
-                                .setPrompt("Scan another device to join the Mesh")
+                                .setPrompt(context.getString(R.string.prompt_scan_qr_code))
                                 .setBeepEnabled(true)
                             )},
                             modifier = Modifier.padding(MeshTheme.spacing.xs),
@@ -523,7 +540,7 @@ fun StartHomeScreen(
                 else{
                     ListItem(
                         headlineContent = {
-                            Text(stationState.config?.ssid ?: "(Unknown SSID)")
+                            Text(stationState.config?.ssid ?: stringResource(R.string.unknown_ssid))
                         },
                         supportingContent = {
                             Text(
@@ -556,7 +573,7 @@ fun StartHomeScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Close,
-                                    contentDescription = "Disconnect",
+                                    contentDescription = stringResource(R.string.disconnect),
                                 )
                             }
                         }
@@ -591,18 +608,6 @@ fun StartHomeScreen(
     }
 }
 
-fun stopHotspotConfirmationDialog(context: Context, onConfirm: (Boolean) -> Unit){
-    AlertDialog.Builder(context)
-        .setTitle("Do you want to turn off the hotspot?")
-        .setPositiveButton("Yes"){ _, _ ->
-            onConfirm(true)
-        }
-        .setNegativeButton("No"){ _, _ ->
-            onConfirm(false)
-        }
-        .show()
-}
-
 // Enable users to copy text by holding down the text for a long press
 //
 // `textSize: Int` and `padding: Int` became a TextStyle and a Dp. The Int parameters were
@@ -616,12 +621,12 @@ fun LongPressCopyableText(context: Context,
                           textCopyable: String,
                           style: TextStyle = MeshTheme.typography.bodyMedium,
                           padding: Dp = MeshTheme.spacing.none,
-                          copyActionLabel: String = "Copy"){
+                          copyActionLabel: String = stringResource(R.string.copy)){
     val clipboardManager = LocalClipboardManager.current
     val copy = {
         clipboardManager.setText(AnnotatedString(textCopyable))
         Toast
-            .makeText(context, "Text copied to clipboard!", Toast.LENGTH_SHORT)
+            .makeText(context, context.getString(R.string.chat_text_copied), Toast.LENGTH_SHORT)
             .show()
     }
     // BasicText draws no colour of its own, so the role has to be applied here or the
@@ -689,7 +694,7 @@ fun QRCodeView(qrcodeUri: String, barcodeEncoder: BarcodeEncoder, ssid: String?,
         // QR Code left side, Device info on the right side
         Image(
             bitmap = qrCodeBitMap,
-            contentDescription = "QR Code"
+            contentDescription = stringResource(R.string.qr_code_description)
         )
         Spacer(modifier = Modifier.width(MeshTheme.spacing.sm))
         Column(
@@ -698,10 +703,10 @@ fun QRCodeView(qrcodeUri: String, barcodeEncoder: BarcodeEncoder, ssid: String?,
             // Arrangement.spacedBy over Spacer chains.
             verticalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm)
         ) {
-            Text(text = "SSID: $ssid")
-            Text(text = "Password: $password")
-            Text(text = "MAC: $mac")
-            Text(text = "Port: $port")
+            Text(text = stringResource(R.string.hotspot_ssid, ssid.toString()))
+            Text(text = stringResource(R.string.hotspot_password, password.toString()))
+            Text(text = stringResource(R.string.hotspot_mac, mac.toString()))
+            Text(text = stringResource(R.string.hotspot_port, port.toString()))
         }
     }
 }
@@ -710,15 +715,11 @@ fun QRCodeView(qrcodeUri: String, barcodeEncoder: BarcodeEncoder, ssid: String?,
 fun NoConcurrencyWarningDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text("STA/AP Concurrency Not Supported") },
-        text = {
-            Text(
-                "Based on our test, we detected that your device does not support simultaneous Wi-Fi and hotspot usage (STA/AP concurrency)."
-            )
-        },
+        title = { Text(stringResource(R.string.no_concurrency_title)) },
+        text = { Text(stringResource(R.string.no_concurrency_body)) },
         confirmButton = {
             TextButton(onClick = { onDismiss() }) {
-                Text("OK")
+                Text(stringResource(R.string.ok))
             }
         }
     )
@@ -728,15 +729,11 @@ fun NoConcurrencyWarningDialog(onDismiss: () -> Unit) {
 fun ConcurrencyWarningDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = { onDismiss() },
-        title = { Text("STA/AP Concurrency Supported") },
-        text = {
-            Text(
-                "Based on our test, we detected that your device support simultaneous Wi-Fi and hotspot usage (STA/AP concurrency)."
-            )
-        },
+        title = { Text(stringResource(R.string.concurrency_title)) },
+        text = { Text(stringResource(R.string.concurrency_body)) },
         confirmButton = {
             TextButton(onClick = { onDismiss() }) {
-                Text("OK")
+                Text(stringResource(R.string.ok))
             }
         }
     )
