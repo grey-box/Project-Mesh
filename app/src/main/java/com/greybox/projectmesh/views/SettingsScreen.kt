@@ -162,17 +162,6 @@ fun SettingsScreen(
             SectionHeader(title = R.string.receive)
             SettingItem(label = stringResource(id = R.string.auto_finish),
                 trailingContent = {
-//                    Box(modifier = Modifier.width(130.dp).height(70.dp))
-//                    {
-//                        Switch(
-//                            checked = ui.autoFinish,
-//                            onCheckedChange = {
-//                                viewModel.setAutoFinish(it)
-//                            },
-//                            colors = SwitchDefaults.colors(),
-//                            modifier = Modifier.scale(1.3f).align(Alignment.Center)
-//                        )
-//                    }
                     Switch(
                         checked = ui.autoFinish,
                         onCheckedChange = {
@@ -257,13 +246,6 @@ fun SectionHeader(title: Int) {
         // hierarchy a real one. SC 1.3.1 (Info and Relationships).
         modifier = Modifier.semantics { heading() }
     )
-//    HorizontalDivider(
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .padding(0.dp, 10.dp),
-//        thickness = 2.dp,
-//        color = Color.Red
-//    )
 }
 
 @Composable
