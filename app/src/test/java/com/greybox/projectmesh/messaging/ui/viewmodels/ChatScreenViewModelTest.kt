@@ -143,6 +143,32 @@ class ChatScreenViewModelTest {
             .joinAll()
     }
 
+    private fun outgoingFile(
+        id: Int,
+        sentAt: Long,
+        to: String = PEER_IP,
+        name: String = "file$id.txt",
+    ) = AppServer.OutgoingTransferInfo(
+        id = id,
+        name = name,
+        uri = mockk(),
+        toHost = InetAddress.getByName(to),
+        requestSentTime = sentAt,
+        size = 1,
+    )
+
+    // A uri the server accepts the way the real one does: the transfer joins its list.
+    private fun pickable(
+        name: String,
+        id: Int,
+    ): Uri {
+        val uri = mockk<Uri>()
+        every { appServer.addOutgoingTransfer(uri, peerAddress, any()) } answers {
+            outgoingFile(id = id, sentAt = thirdArg(), name = name).also { outgoing.value = listOf(it) + outgoing.value }
+        }
+        return uri
+    }
+
     private fun incomingFile(
         id: Int,
         from: String = PEER_IP,
@@ -384,27 +410,23 @@ class ChatScreenViewModelTest {
     @Test
     fun `a picked file starts a transfer and posts its name in the chat`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val uri = mockk<Uri>()
-            every { appServer.addOutgoingTransfer(uri, peerAddress) } returns
-                AppServer.OutgoingTransferInfo(id = 1, name = "photo.jpg", uri = uri, toHost = peerAddress, size = 1)
+            val uri = pickable("photo.jpg", id = 1)
             val vm = buildVm()
 
-            vm.sendAndWait { onFilePicked(uri) { "sent $it" } }
+            vm.sendAndWait { onFilesPicked(listOf(uri)) { "sent $it" } }
 
-            verify(exactly = 1) { appServer.addOutgoingTransfer(uri, peerAddress) }
+            verify(exactly = 1) { appServer.addOutgoingTransfer(uri, peerAddress, any()) }
             coVerify(exactly = 1) { dao.addMessage(match { it.content == "sent photo.jpg" && it.chat == CHAT }) }
         }
 
     @Test
     fun `a picked file's transfer is kept under its message's send time and follows the server`() =
         runTest(mainDispatcherRule.dispatcher) {
-            val uri = mockk<Uri>()
-            val transfer = AppServer.OutgoingTransferInfo(id = 1, name = "photo.jpg", uri = uri, toHost = peerAddress, size = 1)
-            every { appServer.addOutgoingTransfer(uri, peerAddress) } returns transfer
             val vm = buildVm()
 
-            vm.sendAndWait { onFilePicked(uri) { "sent $it" } }
+            vm.sendAndWait { onFilesPicked(listOf(pickable("photo.jpg", id = 1))) { "sent $it" } }
             val sendTime = stored.single().dateReceived
+            val transfer = outgoing.value.single()
             assertEquals(mapOf(sendTime to transfer), vm.state.value.sentFiles)
 
             val declined = transfer.copy(status = AppServer.Status.DECLINED)
@@ -413,6 +435,29 @@ class ChatScreenViewModelTest {
 
             assertEquals(mapOf(sendTime to declined), vm.state.value.sentFiles)
         }
+
+    @Test
+    fun `several picked files each get their own message and send time`() =
+        runTest(mainDispatcherRule.dispatcher) {
+            val vm = buildVm()
+
+            vm.sendAndWait { onFilesPicked(listOf(pickable("a.jpg", id = 1), pickable("b.jpg", id = 2))) { "sent $it" } }
+
+            assertEquals(listOf("sent a.jpg", "sent b.jpg"), stored.sortedBy { it.dateReceived }.map { it.content })
+            val sentFiles = vm.state.value.sentFiles
+            val sentNames = sentFiles.mapValues { it.value.name }
+            assertEquals(stored.associate { it.dateReceived to it.content.removePrefix("sent ") }, sentNames)
+        }
+
+    @Test
+    fun `files sent to this peer before the chat was opened are in state before the dispatcher runs`() {
+        val toPeer = outgoingFile(id = 1, sentAt = 42)
+        outgoing.value = listOf(toPeer, outgoingFile(id = 2, sentAt = 43, to = "192.168.0.9"))
+
+        val vm = buildVm()
+
+        assertEquals(mapOf(42L to toPeer), vm.state.value.sentFiles)
+    }
 
     @Test
     fun `files this peer sent are in state before the dispatcher runs`() {

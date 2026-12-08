@@ -14,7 +14,6 @@
     <string name="instruction">或者，在下方输入链接地址：\n1. 确保蓝牙已开启\n2. 允许所有人通过快速分享共享数据\n3. 获得链接地址之后，点击复制\n4. 将链接粘贴到下方文本框\n5. 点击“通过输入链接地址连接”</string>
     <string name="instruction_start_hotspot">要分享连接URI：\n1. 确保此设备上的蓝牙已启用\n2. 点击“分享连接URI”\n3. 选择快速分享\n4. 选择您想共享URI的附近设备</string>
     <string name="prompt_enter_uri">输入链接地址(以"meshrabiya://"开头)</string>
-    <string name="send_file">发送文件</string>
     <string name="from">来自</string>
     <string name="status">状态</string>
     <string name="completed">已完成</string>
@@ -37,7 +36,6 @@
     <string name="save_to_folder">保存到文件夹</string>
 
     <string name="home">首页</string>
-    <string name="send">发送</string>
 
     <string name="band">频段</string>
     <string name="hotspot_type">热点类型</string>
@@ -84,7 +82,6 @@
     <string name="copy">复制</string>
     <string name="delete">删除</string>
     <string name="retry">重试</string>
-    <string name="loading">加载中…</string>
     <string name="unknown_device">未知</string>
     <string name="connection_error_title">连接错误</string>
     <string name="already_connected">已连接到此设备</string>
@@ -115,11 +112,8 @@
     <string name="transfer_status_completed">已完成</string>
     <string name="transfer_status_failed">失败</string>
     <string name="transfer_status_declined">已拒绝</string>
-    <string name="transfer_to">发送至：%1$s（%2$s）</string>
     <string name="receive_empty_title">还没有收到文件</string>
     <string name="receive_empty_body">其他设备发给您的文件会显示在这里。</string>
-    <string name="send_empty_title">还没有发送文件</string>
-    <string name="send_empty_body">点击“发送文件”，选择文件和接收设备。</string>
     <string name="notification_channel_name">文件接收通知</string>
     <string name="notification_channel_description">收到文件时的通知</string>
     <string name="notification_file_received_title">已收到文件</string>
@@ -130,7 +124,6 @@
     <string name="mesh_service_stop">停止</string>
     <string name="network_empty_title">网格中还没有设备</string>
     <string name="network_empty_body">请在“首页”启动热点或加入热点。设备连接后会显示在这里。</string>
-    <string name="select_dest_contacting">正在联系 %1$s\n这可能需要几秒钟。</string>
     <string name="mesh_status">网格状态</string>
     <string name="mesh_ping_hops">延迟：%1$s 毫秒 · 跳数：%2$s</string>
     <string name="ping_device_header">设备名称：%1$s，IP地址：%2$s</string>

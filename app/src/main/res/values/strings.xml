@@ -26,7 +26,6 @@
     </string>
     <string name="prompt_enter_uri">Enter Connect URI (Starts with "meshrabiya://")</string>
 
-    <string name="send_file">Send File</string>
     <string name="from">From</string>
     <string name="status">Status</string>
     <string name="completed">COMPLETED</string>
@@ -48,7 +47,6 @@
     <string name="auto_finish">Auto Finish</string>
     <string name="save_to_folder">Save to folder</string>
     <string name="home">Home</string>
-    <string name="send">Send</string>
 
     <string name="band">Band</string>
     <string name="hotspot_type">Hotspot Type</string>
@@ -165,7 +163,7 @@
     <string name="how_mesh_works_q_when">When does it best apply?</string>
     <string name="how_mesh_works_a_when">Mesh is most useful where the internet or cell service is unavailable or unreliable.\n\n• Disasters: Mesh does not depend on city infrastructure, so rescuers and first responders can keep communicating. If a user is out of range, messages can be passed along through other devices.\n• Outages and remote areas: Mesh keeps nearby people connected during power or network outages, or where there is no signal.</string>
     <string name="how_mesh_works_q_pages">What does each page do?</string>
-    <string name="how_mesh_works_a_pages">• Home: Start a hotspot, or join one with Connect via QR Code Scan or Connect via Entering Connect URI.\n• Network: Lists the devices on your mesh, with each device\'s name, address, ping time and number of hops. Tap a device to ping it.\n• Send: This page is dedicated to sending data, whether it be files, photos, videos, or anything in between. You simply select the file, choose the recipient, then send. It creates a list of data sent, so you can keep track of what you\'ve sent, when, and to whom.\n• Receive: Shows files sent to you. Accept or decline a transfer, then download it to the folder chosen in Settings, or delete it.\n• Chat: One-on-one conversations with other devices on the mesh. The first screen lists your conversations, showing whether each person is online, the latest message and any unread messages. Tap one to open it.\n• Log: A technical record of app activity, used for troubleshooting.\n• Settings: Change the language, theme, text size, device name and save folder, turn auto finish on or off, and restart the server.</string>
+    <string name="how_mesh_works_a_pages">• Home: Start a hotspot, or join one with Connect via QR Code Scan or Connect via Entering Connect URI.\n• Network: Lists the devices on your mesh, with each device\'s name, address, ping time and number of hops. Tap a device to ping it.\n• Receive: Shows files sent to you. Accept or decline a transfer, then download it to the folder chosen in Settings, or delete it.\n• Chat: One-on-one conversations with other devices on the mesh. The first screen lists your conversations, showing whether each person is online, the latest message and any unread messages. Tap one to open it. To send files, tap the paperclip in a conversation and choose one or more; each file shows whether it was accepted.\n• Log: A technical record of app activity, used for troubleshooting.\n• Settings: Change the language, theme, text size, device name and save folder, turn auto finish on or off, and restart the server.</string>
     <string name="how_mesh_works_q_bluetooth">Can I still use Bluetooth for my headphones?</string>
     <string name="how_mesh_works_a_bluetooth">Yes!</string>
     <string name="how_mesh_works_q_other_phone">Can I log back into my chat via another phone?</string>
@@ -222,7 +220,6 @@
     <string name="copy">Copy</string>
     <string name="delete">Delete</string>
     <string name="retry">Retry</string>
-    <string name="loading">Loading…</string>
     <string name="unknown_device">Unknown</string>
     <string name="connection_error_title">Connection Error</string>
     <string name="already_connected">Already connected to this device</string>
@@ -253,11 +250,8 @@
     <string name="transfer_status_completed">Completed</string>
     <string name="transfer_status_failed">Failed</string>
     <string name="transfer_status_declined">Declined</string>
-    <string name="transfer_to">To: %1$s (%2$s)</string>
     <string name="receive_empty_title">No files received yet</string>
     <string name="receive_empty_body">Files that other devices send you will appear here.</string>
-    <string name="send_empty_title">No files sent yet</string>
-    <string name="send_empty_body">Tap Send File to choose a file and a device to send it to.</string>
     <string name="notification_channel_name">File Receive Notifications</string>
     <string name="notification_channel_description">Notifications for receiving file</string>
     <string name="notification_file_received_title">File Received</string>
@@ -268,7 +262,6 @@
     <string name="mesh_service_stop">Stop</string>
     <string name="network_empty_title">No devices on the mesh yet</string>
     <string name="network_empty_body">Start a hotspot or join one from the Home tab. Devices appear here once they are connected.</string>
-    <string name="select_dest_contacting">Contacting %1$s\nThis might take a few seconds.</string>
     <string name="mesh_status">Mesh status</string>
     <string name="mesh_ping_hops">Ping: %1$s ms · Hops: %2$s</string>
     <string name="ping_device_header">Device name: %1$s, IP address: %2$s</string>

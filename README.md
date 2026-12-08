@@ -95,7 +95,7 @@ Install the app on every phone that will take part in the network. The first bui
 2. Follow the onboarding screens and choose a username.
 3. On the first phone, open the **Home** tab and tap **Start Hotspot**. A QR code appears.
 4. On a second phone, open the **Home** tab, tap **Connect via QR Code Scan**, and scan the first phone's code. Repeat for each phone you want to add. A phone only needs to scan one neighbor to join.
-5. Open the **Chat** tab to message a connected phone, or the **Send** tab to share a file.
+5. Open the **Chat** tab to message a connected phone, and tap the paperclip in a conversation to share files.
 
 ## Architecture
 

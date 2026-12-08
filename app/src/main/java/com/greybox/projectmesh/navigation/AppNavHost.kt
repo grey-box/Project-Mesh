@@ -1,7 +1,6 @@
 package com.greybox.projectmesh.navigation
 
 
-import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,8 +16,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -26,15 +23,12 @@ import com.greybox.projectmesh.messaging.ui.screens.ChatScreen
 import com.greybox.projectmesh.messaging.ui.screens.ConversationChatScreen
 import com.greybox.projectmesh.messaging.ui.screens.ConversationsHomeScreen
 import com.greybox.projectmesh.ui.theme.AppTheme
-import com.greybox.projectmesh.viewModel.SharedUriViewModel
 import com.greybox.projectmesh.views.HomeScreen
 import com.greybox.projectmesh.views.HowMeshWorksScreen
 import com.greybox.projectmesh.views.LogScreen
 import com.greybox.projectmesh.views.NetworkScreen
 import com.greybox.projectmesh.views.PingScreen
 import com.greybox.projectmesh.views.ReceiveScreen
-import com.greybox.projectmesh.views.SelectDestNodeScreen
-import com.greybox.projectmesh.views.SendScreen
 import com.greybox.projectmesh.views.SettingsScreen
 import java.net.InetAddress
 import org.kodein.di.compose.withDI
@@ -94,32 +88,6 @@ fun AppNavHost(
                 )
             }
 
-            composable(BottomNavItem.Send.route) {
-                val activity = LocalContext.current as ComponentActivity
-                val sharedUrisViewModel: SharedUriViewModel = viewModel(activity)
-                ScreenPane(stringResource(R.string.send)) {
-                    SendScreen(
-                        onSwitchToSelectDestNode = { uris ->
-                            Timber.tag("uri_track_nav_send").d("size: %s", uris.size.toString())
-                            Timber.tag("uri_track_nav_send").d("List: $uris")
-                            sharedUrisViewModel.setUris(uris)
-                            navController.navigate("selectDestNode")
-                        }
-                    )
-                }
-            }
-            composable("selectDestNode"){
-                val activity = LocalContext.current as ComponentActivity
-                val sharedUrisViewModel: SharedUriViewModel = viewModel(activity)
-                val sendUris by sharedUrisViewModel.uris.collectAsStateWithLifecycle()
-                Timber.tag("uri_track_nav_selectDestNode").d("size: %s", sendUris.size.toString())
-                Timber.tag("uri_track_nav_selectDestNode").d("List: $sendUris")
-                SelectDestNodeScreen(
-                    uris = sendUris,
-                    popBackWhenDone = {navController.popBackStack()},
-                )
-            }
-            
             composable(BottomNavItem.Receive.route) {
                 ScreenPane(stringResource(R.string.receive)) { ReceiveScreen() }
             }

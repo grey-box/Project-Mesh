@@ -65,7 +65,6 @@ fun BottomNavigationBar(navController: NavHostController) {
     val items = buildList {
         add(NavigationItem(BottomNavItem.Home.route, stringResource(id = R.string.home), BottomNavItem.Home.icon))
         add(NavigationItem(BottomNavItem.Network.route, stringResource(id = R.string.network), BottomNavItem.Network.icon))
-        add(NavigationItem(BottomNavItem.Send.route, stringResource(id = R.string.send), BottomNavItem.Send.icon))
         add(NavigationItem(BottomNavItem.Receive.route, stringResource(id = R.string.receive), BottomNavItem.Receive.icon))
         add(NavigationItem(BottomNavItem.Chat.route, stringResource(id = R.string.chat), BottomNavItem.Chat.icon))
 

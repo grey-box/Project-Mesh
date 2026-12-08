@@ -28,7 +28,6 @@
     </string>
     <string name="prompt_enter_uri">Entrez l’URI de connexion (Commence par "meshrabiya://")</string>
 
-    <string name="send_file">Envoyer un fichier</string>
     <string name="from">De</string>
     <string name="status">Statut</string>
     <string name="completed">TERMINÉ</string>
@@ -51,7 +50,6 @@
     <string name="save_to_folder">Enregistrer dans le dossier</string>
 
     <string name="home">Accueil</string>
-    <string name="send">Envoyer</string>
     <string name="chat">Discussion</string>
 
     <string name="band">Bande</string>
@@ -93,7 +91,6 @@
     <string name="copy">Copier</string>
     <string name="delete">Supprimer</string>
     <string name="retry">Réessayer</string>
-    <string name="loading">Chargement…</string>
     <string name="unknown_device">Inconnu</string>
     <string name="connection_error_title">Erreur de connexion</string>
     <string name="already_connected">Déjà connecté à cet appareil</string>
@@ -124,11 +121,8 @@
     <string name="transfer_status_completed">Terminé</string>
     <string name="transfer_status_failed">Échec</string>
     <string name="transfer_status_declined">Refusé</string>
-    <string name="transfer_to">À : %1$s (%2$s)</string>
     <string name="receive_empty_title">Aucun fichier reçu pour l’instant</string>
     <string name="receive_empty_body">Les fichiers que d’autres appareils vous envoient apparaîtront ici.</string>
-    <string name="send_empty_title">Aucun fichier envoyé pour l’instant</string>
-    <string name="send_empty_body">Touchez Envoyer un fichier pour choisir un fichier et l’appareil destinataire.</string>
     <string name="notification_channel_name">Notifications de réception de fichiers</string>
     <string name="notification_channel_description">Notifications lors de la réception d’un fichier</string>
     <string name="notification_file_received_title">Fichier reçu</string>
@@ -139,7 +133,6 @@
     <string name="mesh_service_stop">Arrêter</string>
     <string name="network_empty_title">Aucun appareil sur le Mesh pour l’instant</string>
     <string name="network_empty_body">Démarrez un point d’accès ou joignez-vous à un point d’accès depuis l’onglet Accueil. Les appareils apparaîtront ici une fois connectés.</string>
-    <string name="select_dest_contacting">Communication avec %1$s\nCela peut prendre quelques secondes.</string>
     <string name="mesh_status">État du Mesh</string>
     <string name="mesh_ping_hops">Ping : %1$s ms · Sauts : %2$s</string>
     <string name="ping_device_header">Nom de l’appareil : %1$s, adresse IP : %2$s</string>
