@@ -143,12 +143,14 @@ fun ChatScreen(
         },
         bottomBar = {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(MeshTheme.spacing.xs),
-                verticalAlignment = Alignment.Bottom //Change the Alignment So that it does not
-                // increase the height together with the TextField and be floating in the middle of the
-                // screen
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(MeshTheme.spacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(MeshTheme.spacing.sm),
+                // Bottom, so the buttons stay on the last line when the TextField grows
+                // instead of floating in the middle of it.
+                verticalAlignment = Alignment.Bottom,
             ) {
 
                 //File Picker Button
@@ -289,9 +291,10 @@ fun ChatTopBar(
     Surface(color = MeshTheme.colors.surface) {
         Column {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = MeshTheme.spacing.xs, top = MeshTheme.spacing.md, bottom = MeshTheme.spacing.md),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = MeshTheme.spacing.xs, top = MeshTheme.spacing.xs, bottom = MeshTheme.spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 // Back is otherwise only the system gesture, which not every user finds. Larger
@@ -586,7 +589,15 @@ fun MessageBubble(
             // The name is not drawn: every chat is one-to-one, so the side and colour
             // show who sent it. It stays first in what TalkBack reads, which the side
             // and colour cannot tell a screen reader user.
-            .semantics(mergeDescendants = true) { text = AnnotatedString(sender) }
+            // Only when inert: with onCopy the clickable content below is the merged
+            // node and carries the sender, and a second one here would be a second stop.
+            .then(
+                if (onCopy != null) {
+                    Modifier
+                } else {
+                    Modifier.semantics(mergeDescendants = true) { text = AnnotatedString(sender) }
+                },
+            ),
     ) {
         Box {
             Column(
@@ -601,12 +612,16 @@ fun MessageBubble(
                             // a stray tap while scrolling costs nothing. Inside the card, so
                             // the ripple is clipped to the bubble's shape. SC 2.1.1.
                             .semantics {
-                                customActions = listOf(
-                                    CustomAccessibilityAction(copyLabel) {
-                                        onCopy()
-                                        true
-                                    }
-                                )
+                                // clickable is its own merge boundary, so the card's
+                                // sender text would be a separate stop without this.
+                                text = AnnotatedString(sender)
+                                customActions =
+                                    listOf(
+                                        CustomAccessibilityAction(copyLabel) {
+                                            onCopy()
+                                            true
+                                        },
+                                    )
                             }
                             .combinedClickable(
                                 onClickLabel = optionsLabel,

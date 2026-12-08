@@ -193,6 +193,40 @@ class AccessibilitySemanticsTest {
         )
     }
 
+    /**
+     * The real chat always passes onCopy, which makes the bubble's content clickable and
+     * so its own merge boundary. The sender must sit on that node, not on a second stop.
+     */
+    @Test
+    fun messageBubble_withCopy_isASingleFocusStop() {
+        rule.setContent {
+            ProjectMeshTheme(appTheme = AppTheme.LIGHT) {
+                MessageBubble(
+                    chatMessage =
+                        Message(
+                            id = 1,
+                            dateReceived = 1_700_000_000_000L,
+                            content = "See you at six",
+                            sender = "Ana",
+                            chat = "a:b",
+                        ),
+                    sentBySelf = false,
+                    messageContent = { androidx.compose.material3.Text("See you at six") },
+                    sender = "Ana",
+                    modifier = androidx.compose.ui.Modifier,
+                    onCopy = {},
+                )
+            }
+        }
+        val merged = rule.onRoot(useUnmergedTree = false).printToString(maxDepth = 10)
+        val stops = Regex("Text = '").findAll(merged).count()
+        assertTrue(
+            "Expected the bubble with copy to merge into a single focus stop, tree was:\n$merged",
+            stops <= 1,
+        )
+        rule.onNode(hasText("Ana", substring = true)).assertHasClickAction()
+    }
+
     /** The chat bubble's tap-for-menu must be published, not just wired to a gesture. */
     @Test
     fun messageBubble_withCopy_isClickableAndOffersCopyAction() {
