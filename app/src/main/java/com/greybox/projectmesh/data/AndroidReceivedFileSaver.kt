@@ -12,6 +12,7 @@ import com.greybox.projectmesh.server.AppServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 
 class AndroidReceivedFileSaver(private val context: Context) : ReceivedFileSaver {
@@ -28,7 +29,8 @@ class AndroidReceivedFileSaver(private val context: Context) : ReceivedFileSaver
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            e.printStackTrace()
+            // Class name only: file and storage exception messages carry the path and file name.
+            Timber.w("Saving a received file failed: %s", e.javaClass.simpleName)
             FileSaveResult.SAVE_FAILED
         }
     }
