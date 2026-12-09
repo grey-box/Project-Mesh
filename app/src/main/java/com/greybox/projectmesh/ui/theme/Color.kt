@@ -2,16 +2,6 @@ package com.greybox.projectmesh.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
-
-//Keep above colors once nothing references them, then delete.
-
 //For Primary, Secondary, Tertiary, Error:
 //    Tone 40 represents main color
 //    Tone 90 represents the container
@@ -95,24 +85,15 @@ val Scrim = Color(0xFF000000)
 //
 // Status green is NOT primary green. An interactive control and an online indicator have
 // to stay tellable apart when they sit in the same row, so these are held about 1.87:1
-// away from primary in both schemes (1.88 light, 1.86 dark). That constraint is why the
-// light pair carries a dark on-color instead of white: white needs a green dark enough to
-// land within 1.4:1 of Primary40, at which point the two greens collapse into one.
-// Treating statusOnline as a container with dark content is the same trick M3 uses for
-// primaryContainer/onPrimaryContainer.
+// away from primary in both schemes (1.88 light, 1.86 dark).
 val StatusOnlineLight = Color(0xFF2E9E4B)
 val StatusOnlineDark = Color(0xFF2EA84F)
-val OnStatusOnlineLight = Color(0xFF00210B)
-val OnStatusOnlineDark = Color(0xFF00210B)
 
-// Offline and connecting carry no on* partner: nothing is ever drawn on them. They clear
-// 3:1 against their surface (the floor for a non-text indicator) but not 4.5:1, so they
-// are dot colors only. A label reading "Offline" uses onSurfaceVariant.
+// Status colors carry no on* partner: nothing is ever drawn on them. They clear 3:1
+// against their surface (the floor for a non-text indicator) but not 4.5:1, so they are
+// dot colors only. A label reading "Offline" uses onSurfaceVariant.
 val StatusOfflineLight = Color(0xFF8A8F87)
 val StatusOfflineDark = Color(0xFF6E736C)
-
-val StatusConnectingLight = Color(0xFFB86E00)
-val StatusConnectingDark = Color(0xFFFFB95C)
 
 // Sent bubbles declare no new values: they are the tertiary container, which is already
 // the mesh/network accent. Deliberately not primary, so a bubble never reads as tappable.

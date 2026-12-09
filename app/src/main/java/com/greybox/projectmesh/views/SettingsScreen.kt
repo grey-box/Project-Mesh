@@ -18,12 +18,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -31,7 +29,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 
 import androidx.compose.runtime.getValue
@@ -40,14 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSavedStateRegistryOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,7 +54,6 @@ import com.greybox.projectmesh.viewModel.SettingsScreenViewModel
 import org.kodein.di.compose.localDI
 import androidx.compose.foundation.layout.sizeIn
 import com.greybox.projectmesh.ui.theme.MeshTheme
-import com.greybox.projectmesh.ui.theme.ProjectMeshTheme
 import com.greybox.projectmesh.ui.theme.TextSizeOption
 
 
@@ -162,17 +155,6 @@ fun SettingsScreen(
             SectionHeader(title = R.string.receive)
             SettingItem(label = stringResource(id = R.string.auto_finish),
                 trailingContent = {
-//                    Box(modifier = Modifier.width(130.dp).height(70.dp))
-//                    {
-//                        Switch(
-//                            checked = ui.autoFinish,
-//                            onCheckedChange = {
-//                                viewModel.setAutoFinish(it)
-//                            },
-//                            colors = SwitchDefaults.colors(),
-//                            modifier = Modifier.scale(1.3f).align(Alignment.Center)
-//                        )
-//                    }
                     Switch(
                         checked = ui.autoFinish,
                         onCheckedChange = {
@@ -257,13 +239,6 @@ fun SectionHeader(title: Int) {
         // hierarchy a real one. SC 1.3.1 (Info and Relationships).
         modifier = Modifier.semantics { heading() }
     )
-//    HorizontalDivider(
-//        modifier = Modifier
-//            .fillMaxWidth()
-//            .padding(0.dp, 10.dp),
-//        thickness = 2.dp,
-//        color = Color.Red
-//    )
 }
 
 @Composable
@@ -352,7 +327,13 @@ fun ThemeSetting(
 {
     // for Theme setting
     var expanded by remember { mutableStateOf(false) } // Track menu visibility
-    val themes = listOf("System", "Light", "Dark") // Menu items
+    // Indexed by AppTheme.ordinal.
+    val themes =
+        listOf(
+            stringResource(R.string.theme_system),
+            stringResource(R.string.theme_light),
+            stringResource(R.string.theme_dark),
+        )
     Box()
     {
         GradientButton(text = themes[currentTheme.ordinal],

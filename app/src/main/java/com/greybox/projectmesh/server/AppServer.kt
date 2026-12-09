@@ -658,8 +658,8 @@ class AppServer(
     // Add a new function to show notifications that route to the chat screen
     private fun showFileInChatNotification(transfer: IncomingTransferInfo, conversationId: String) {
         try {
-            val title = "File Received"
-            val content = "Tap to view ${transfer.name} in chat"
+            val title = appContext.getString(R.string.notification_file_received_title)
+            val content = appContext.getString(R.string.notification_file_received_chat_text, transfer.name)
 
             val intent = Intent(appContext, MainActivity::class.java).apply {
                 action = "OPEN_CHAT_CONVERSATION"

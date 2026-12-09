@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Project Mesh</string>
-    <string name="ip_address">Addresse IP</string>
+    <string name="ip_address">Adresse IP</string>
     <string name="start_hotspot">Démarrer le point d’accès</string>
     <string name="stop_hotspot">Arrêter le point d’accès</string>
     <string name="connect_via_qr_code_scan">Connectez-vous via le scan du Code QR</string>
@@ -13,29 +13,20 @@
     <string name="hotspot_status">Statut du point d’accès</string>
     <string name="hotspot_status_online">En ligne</string>
     <string name="hotspot_status_offline">Hors ligne</string>
-    <string name="instruction">"Ou saississez l’URI de connexion ci-dessous:\n"
-                                "1. Assurez-vous que le Bluetooth est activé\n"
-                                "2. Autorisez tout le monde à partager des données via Partage rapide\n"
-                                "3. Après avoir obtenu l’URI, cliquez sur Copier\n"
-                                "4. Collez l’URI dans le champ de texte ci-dessous\n"
-                                "5. Cliquez sur « Se connecter via la saisie de l'URI de connexion »""
-    </string>
-    <string name="instruction_start_hotspot">"Poru partager l’URI de connexion:\n"
-                        "1. Assurez-vous que le Bluetooth est activé sur cet appareil\n"
-                        "2. Cliquez sur « Partager l’URI de connexion »"\n"
-                        "3. Select Quick Share\n"
-                        "4. Choisissez un appareil à proximité avec lequel vous souhaitez partager l’URI."
-    </string>
+    <string name="instruction">Ou saisissez l’URI de connexion ci-dessous :\n1. Assurez-vous que le Bluetooth est activé\n2. Autorisez tout le monde à partager des données via Partage rapide\n3. Après avoir obtenu l’URI, cliquez sur Copier\n4. Collez l’URI dans le champ de texte ci-dessous\n5. Cliquez sur « Se connecter en saisissant l’URI de Connexion »</string>
+    <string name="instruction_start_hotspot">Pour partager l’URI de connexion :\n1. Assurez-vous que le Bluetooth est activé sur cet appareil\n2. Cliquez sur « Partager l’URI de Connexion »\n3. Sélectionnez Partage rapide\n4. Choisissez un appareil à proximité avec lequel vous souhaitez partager l’URI.</string>
     <string name="prompt_enter_uri">Entrez l’URI de connexion (Commence par "meshrabiya://")</string>
 
     <string name="from">De</string>
     <string name="status">Statut</string>
-    <string name="completed">TERMINÉ</string>
 
     <string name="settings">Paramètres</string>
     <string name="general">Général</string>
     <string name="language">Langue</string>
     <string name="theme">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
     <string name="text_size">Taille du texte</string>
     <string name="text_size_small">Petit</string>
     <string name="text_size_default">Par défaut</string>
@@ -54,15 +45,12 @@
 
     <string name="band">Bande</string>
     <string name="hotspot_type">Type de point d’accès</string>
-    <string name="search_nearby_devices">Rechercher des appareils à proximité</string>
-    <string name="searching">Recherche en cours</string>
     <string name="cancel">Annuler</string>
     <string name="back">Retour</string>
 
     <string name="elapsed_time">Temps écoulé</string>
 <string name="server_restart_complete">Redémarrage du serveur terminé</string>
     <string name="concurrency">Concurrence STA/AP</string>
-    <string name="manual_test">Test manuel</string>
     <string name="reset">Réinitialiser</string>
     <string name="concurrency_reset">État de concurrence STA/AP réinitialisé -&gt; Inconnu</string>
     <string name="logs_copied">Journaux copiés !</string>
@@ -127,6 +115,7 @@
     <string name="notification_channel_description">Notifications lors de la réception d’un fichier</string>
     <string name="notification_file_received_title">Fichier reçu</string>
     <string name="notification_file_received_text">Touchez pour afficher %1$s</string>
+    <string name="notification_file_received_chat_text">Touchez pour voir %1$s dans la discussion</string>
     <string name="mesh_service_channel_name">Connexion maillée</string>
     <string name="mesh_service_notification_title">Project Mesh est connecté</string>
     <string name="mesh_service_notification_text">Garde la connexion active lorsque l’écran est éteint.</string>
@@ -146,4 +135,97 @@
     <string name="conversation_no_messages">Aucun message pour l’instant</string>
     <string name="enter_device_name">Entrez un nouveau nom d’appareil</string>
     <string name="submit">Soumettre</string>
+    <string name="log">Journal</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_next">Suivant</string>
+    <string name="onboarding_get_started">Commencer</string>
+    <string name="onboarding_s1_title">Restez connecté, même sans Internet ni réseau cellulaire.</string>
+    <string name="onboarding_s1_body">Project Mesh permet aux téléphones à proximité de communiquer directement entre eux, comme un walkie-talkie pour votre téléphone, sans Internet.</string>
+    <string name="onboarding_s2_title">Votre téléphone peut aussi aider à relayer les messages des appareils à proximité.</string>
+    <string name="onboarding_s2_body">Cela garde tout le monde connecté. Cela utilise un peu de batterie.</string>
+    <string name="onboarding_s3_title">Choisissez votre nom</string>
+    <string name="onboarding_s3_body">Les personnes à proximité verront ce nom. Laissez-le vide pour utiliser un nom d’invité. Vous pourrez le modifier plus tard dans les Paramètres.</string>
+    <string name="onboarding_username_label">Nom d’utilisateur</string>
+
+    <!-- Accessibility action labels -->
+    <string name="copy_device_name">Copier le nom de l’appareil</string>
+    <string name="copy_ip_address">Copier l’adresse IP</string>
+    <string name="copy_message">Copier le message</string>
+    <string name="message_options">Ouvrir les options du message</string>
+
+    <!-- Error messages -->
+    <string name="error_wifi_off">Le Wi-Fi est désactivé. Activez le Wi-Fi, puis redémarrez le point d’accès.</string>
+    <string name="error_link_no_config">Lien de connexion Mesh invalide. Réessayez avec un nouveau lien ou utilisez le code QR.</string>
+    <string name="error_link_unreadable">Lien illisible. Assurez-vous de copier le lien au complet ou essayez le code QR.</string>
+    <string name="error_qr_unrelated">Code QR non reconnu. Scannez le code QR affiché sur l’écran de l’autre appareil.</string>
+    <string name="error_file_open_failed">Impossible d’ouvrir ce fichier.</string>
+    <string name="error_file_open_unsupported">Cet appareil ne peut pas ouvrir ce type de fichier. Téléchargez-le et ouvrez-le avec une autre application.</string>
+    <string name="receive_file_saved">Fichier enregistré</string>
+    <string name="save_folder_selected">Dossier d’enregistrement : %1$s</string>
+    <string name="error_file_save_failed">Impossible d’enregistrer le fichier. Vérifiez qu’il reste assez d’espace de stockage.</string>
+    <string name="error_folder_create_failed">Impossible d’enregistrer le dossier. Vérifiez les autorisations dans les Paramètres, puis réessayez.</string>
+    <string name="error_file_unavailable">Le fichier n’est plus disponible. L’expéditeur est hors ligne ou le fichier a été supprimé.</string>
+    <string name="error_save_folder_failed">Impossible d’enregistrer dans le dossier choisi. Choisissez un autre dossier dans les Paramètres et réessayez.</string>
+    <string name="error_conversation_load_failed">Impossible de charger la conversation. Elle a peut-être été supprimée ou la connexion a été perdue.</string>
+    <string name="error_conversation_generic">Une erreur s’est produite lors du chargement de la conversation. Actualisez et réessayez.</string>
+    <string name="error_conversations_load_failed">Impossible de charger les conversations. Touchez Réessayer pour recommencer.</string>
+    <string name="error_wifi_no_device">Aucun appareil sélectionné pour communiquer. Choisissez un utilisateur ou un appareil à proximité.</string>
+    <string name="error_wifi_permission">Project Mesh a besoin de l’autorisation de détecter les appareils à proximité. Sur votre appareil, allez dans Paramètres &gt; Applications &gt; Project Mesh et accordez l’autorisation.</string>
+    <string name="error_wifi_pair_failed">Impossible d’associer les appareils. Assurez-vous que l’appareil est à proximité et réessayez.</string>
+
+    <!-- How Mesh Works (User Education) -->
+    <string name="help">Aide</string>
+    <string name="open">Ouvrir</string>
+    <string name="how_mesh_works_title">Fonctionnement de Mesh</string>
+    <string name="how_mesh_works_link">Comment fonctionne Mesh?</string>
+    <string name="how_mesh_works_q_what">Qu’est-ce que Mesh?</string>
+    <string name="how_mesh_works_a_what">Mesh permet aux téléphones à proximité de se connecter directement entre eux, sans Internet ni réseau cellulaire.\n\nChaque téléphone du réseau peut envoyer, recevoir et relayer des données pour les autres.</string>
+    <string name="how_mesh_works_q_phones">Combien de téléphones peuvent se connecter?</string>
+    <string name="how_mesh_works_a_phones">Cela dépend du téléphone. Le point d’accès de chaque téléphone accepte un nombre limité d’appareils, et cette limite varie d’un téléphone à l’autre.\n\nLes téléphones qui peuvent héberger un point d’accès et en rejoindre un autre en même temps peuvent relayer des données, ce qui permet à plus de téléphones de rejoindre le réseau.</string>
+    <string name="how_mesh_works_q_vs_wifi">Pourquoi est-ce mieux que le Wi-Fi?</string>
+    <string name="how_mesh_works_a_vs_wifi">Le Wi-Fi ordinaire dépend d’un seul routeur. Si vous vous en éloignez trop, ou s’il cesse de fonctionner, vous perdez la connexion.\n\n• Mesh n’a pas de routeur central. Les téléphones se connectent directement entre eux.\n• Si un appareil quitte le réseau, les autres peuvent rester connectés. Exception : le téléphone qui héberge le point d’accès. S’il s’arrête, les téléphones qui y sont connectés sont coupés.\n\nEn résumé : le Wi-Fi convient mieux à la maison ou au bureau. Mesh est utile là où il n’y a ni routeur ni Internet.</string>
+    <string name="how_mesh_works_q_connect">Comment me connecter?</string>
+    <string name="how_mesh_works_a_connect">• Un téléphone ouvre l’onglet Accueil et touche Démarrer le point d’accès.\n• Les autres téléphones se joignent en scannant le code QR de ce téléphone, ou en collant dans l’onglet Accueil un lien de connexion qu’on leur a partagé.</string>
+    <string name="how_mesh_works_q_disconnect">Comment me déconnecter?</string>
+    <string name="how_mesh_works_a_disconnect">• Si vous avez démarré le point d’accès : touchez Arrêter le point d’accès dans l’onglet Accueil. Tous les téléphones connectés à votre point d’accès seront déconnectés.\n• Si vous avez rejoint le point d’accès de quelqu’un d’autre : touchez le X à côté de la connexion dans l’onglet Accueil.</string>
+    <string name="how_mesh_works_q_privacy">Ma vie privée est-elle respectée?</string>
+    <string name="how_mesh_works_a_privacy">Chaque connexion est protégée par le mot de passe Wi-Fi du point d’accès. Seules les personnes qui ont le mot de passe, le lien de connexion ou le code QR peuvent se joindre.\n\nLes messages et les fichiers ne sont pas chiffrés de bout en bout. Les téléphones qui relaient vos données pourraient les lire.\n\nLes autres personnes du réseau peuvent voir le nom de votre appareil et son adresse sur le réseau. L’application ne lit pas et ne partage pas votre position. Elle demande l’autorisation de localisation parce qu’Android utilise cette autorisation pour contrôler la détection des appareils Wi-Fi à proximité.</string>
+    <string name="how_mesh_works_q_range">Quelle est la portée?</string>
+    <string name="how_mesh_works_a_range">La portée est celle du Wi-Fi ordinaire entre deux téléphones. Les murs et autres obstacles la réduisent. Un téléphone placé entre les deux peut relayer les données, ce qui permet au réseau de porter plus loin qu’un seul téléphone.\n\nSi vous hébergez le point d’accès sur Android 10 ou une version ultérieure, vous pouvez choisir la bande :\n• 2,4 GHz : porte plus loin et traverse mieux les murs, mais est plus lente.\n• 5 GHz : plus rapide, mais de portée plus courte.</string>
+    <string name="how_mesh_works_q_battery">Et l’autonomie de la batterie?</string>
+    <string name="how_mesh_works_a_battery">Rester connecté utilise un peu de batterie, car votre téléphone garde le Wi-Fi actif et peut relayer des données pour d’autres. Pour économiser la batterie, déconnectez-vous quand vous n’avez pas besoin de Mesh.</string>
+    <string name="how_mesh_works_q_when">Quand est-ce le plus utile?</string>
+    <string name="how_mesh_works_a_when">Mesh est surtout utile là où Internet ou le réseau cellulaire sont indisponibles ou peu fiables.\n\n• Catastrophes : Mesh ne dépend pas des infrastructures de la ville, donc les secouristes et les premiers répondants peuvent continuer à communiquer. Si un utilisateur est hors de portée, les messages peuvent passer par d’autres appareils.\n• Pannes et régions éloignées : Mesh garde les personnes à proximité connectées pendant les pannes de courant ou de réseau, ou là où il n’y a pas de signal.</string>
+    <string name="how_mesh_works_q_pages">À quoi sert chaque page?</string>
+    <string name="how_mesh_works_a_pages">• Accueil : démarrez un point d’accès, ou rejoignez-en un avec « Connectez-vous via le scan du Code QR » ou « Se connecter en saisissant l’URI de Connexion ».\n• Réseau : affiche les appareils de votre réseau, avec le nom, l’adresse, le temps de ping et le nombre de sauts de chacun. Touchez un appareil pour lui envoyer un ping.\n• Recevoir : affiche les fichiers qu’on vous a envoyés. Acceptez ou refusez un transfert, puis téléchargez-le dans le dossier choisi dans les Paramètres, ou supprimez-le.\n• Discussion : conversations individuelles avec d’autres appareils du réseau. Le premier écran affiche vos conversations, indique si chaque personne est en ligne, le dernier message et les messages non lus. Touchez une conversation pour l’ouvrir. Pour envoyer des fichiers, touchez le trombone dans une conversation et choisissez-en un ou plusieurs; chaque fichier indique s’il a été accepté.\n• Paramètres : changez la langue, le thème, la taille du texte, le nom de l’appareil et le dossier d’enregistrement, activez ou désactivez la fin automatique et redémarrez le serveur.</string>
+    <string name="how_mesh_works_q_bluetooth">Puis-je encore utiliser le Bluetooth pour mes écouteurs?</string>
+    <string name="how_mesh_works_a_bluetooth">Oui!</string>
+    <string name="how_mesh_works_q_other_phone">Puis-je retrouver mes discussions sur un autre téléphone?</string>
+    <string name="how_mesh_works_a_other_phone">Malheureusement, non. Vos discussions peuvent être enregistrées, mais seulement sur l’appareil utilisé. Chaque nœud est unique.</string>
+    <string name="how_mesh_works_q_which_phone">Quel téléphone est le meilleur?</string>
+    <string name="how_mesh_works_a_which_phone">Project Mesh fonctionne sur Android 8.0 ou une version ultérieure. Certaines options, comme le choix de la bande Wi-Fi, nécessitent Android 10 ou une version ultérieure.\n\nPour relayer des données pour d’autres, un téléphone doit pouvoir héberger un point d’accès et en rejoindre un autre en même temps. Ce n’est pas le cas de tous les téléphones. Si le vôtre ne le peut pas, Démarrer le point d’accès est grisé lorsque vous êtes connecté à un autre point d’accès, et les boutons de connexion sont grisés lorsque vous hébergez un point d’accès.</string>
+
+    <!-- Contextual help -->
+    <string name="help_close">Fermer l’aide</string>
+    <string name="help_uri_step_prefix">"Touchez "</string>
+    <string name="help_uri_step_link">ICI</string>
+    <string name="help_uri_step_suffix">" pour savoir ce qu’est un URI de connexion"</string>
+    <string name="help_uri_title">Qu’est-ce qu’un URI de connexion?</string>
+    <string name="help_uri_body_1">Un URI de connexion est un lien qui permet à un autre téléphone de rejoindre votre point d’accès. Il commence par meshrabiya:// et contient les informations nécessaires pour se joindre : nom du réseau, mot de passe, port et adresse sur le réseau.</string>
+    <string name="help_uri_body_2">Partagez-le seulement avec les personnes que vous voulez sur votre réseau. Toute personne qui a le lien peut se joindre, car il contient le mot de passe de votre point d’accès.</string>
+    <string name="help_uri_body_3">Le code QR de l’onglet Accueil contient le même lien.</string>
+    <string name="help_uri_body_4">URI signifie Uniform Resource Identifier (identifiant uniforme de ressource). Meshrabiya est la bibliothèque réseau à code source ouvert que Project Mesh utilise pour établir ces connexions.</string>
+    <string name="help_hotspot_options_link">Options</string>
+    <string name="help_hotspot_options_title">Questions fréquentes</string>
+    <string name="help_hotspot_options_body">Que signifient AUTO, WIFIDIRECT_GROUP et LOCALONLY_HOTSPOT?\nAUTO (par défaut) laisse l’application choisir. WIFIDIRECT_GROUP héberge avec Wi-Fi Direct. LOCALONLY_HOTSPOT héberge avec le point d’accès local d’Android.\n\nPartage rapide affiche « Impossible de partager 1 fichier, car Wi-Fi Direct est déjà utilisé sur votre téléphone. » Que faire?\nArrêtez le point d’accès sur ce téléphone ou sur l’autre, puis réessayez. L’un des deux utilise encore Wi-Fi Direct.\n\nQuelle bande devrais-je utiliser?\n5 GHz est plus rapide. 2,4 GHz porte plus loin et traverse mieux les murs et les meubles, mais est plus lente.\n\nPuis-je changer le type de point d’accès pendant qu’il fonctionne?\nNon. Le type ne peut être changé que lorsque votre point d’accès est arrêté. L’arrêter déconnecte toutes les personnes qui y sont connectées.\n\nQue se passe-t-il si j’utilise LOCALONLY_HOTSPOT pendant que je suis connecté à un routeur Wi-Fi?\nLes téléphones qui peuvent héberger et se joindre en même temps peuvent rester connectés au routeur. Les autres téléphones quittent le routeur pendant qu’ils hébergent.</string>
+    <string name="help_log_link">Qu’est-ce que c’est?</string>
+    <string name="help_log_title">À propos de la page Journal</string>
+    <string name="help_log_body_intro">La page Journal affiche en direct les événements réseau de Meshrabiya et de Project Mesh lui-même. Elle sert surtout aux développeurs de Project Mesh. Voici comment lire une ligne :</string>
+    <string name="help_log_example">[15:16:52.290] [WifiDirectManager: 169.254.33.215] Wifi2pChannel initialized</string>
+    <string name="help_log_part_time">[15:16:52.290] : l’heure de l’événement (heures, minutes, secondes, millisecondes).</string>
+    <string name="help_log_part_component">WifiDirectManager : la partie du moteur réseau qui a traité l’événement. Les lignes écrites par Project Mesh lui-même n’ont pas de partie entre crochets.</string>
+    <string name="help_log_part_address">169.254.33.215 : l’adresse virtuelle sur le réseau de l’appareil qui l’a enregistré.</string>
+    <string name="help_log_part_event">Wifi2pChannel initialized : ce qui s’est passé. Ici, le canal Wi-Fi Direct (P2P) s’est ouvert correctement.</string>
 </resources>

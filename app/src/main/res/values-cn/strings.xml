@@ -16,12 +16,14 @@
     <string name="prompt_enter_uri">输入链接地址(以"meshrabiya://"开头)</string>
     <string name="from">来自</string>
     <string name="status">状态</string>
-    <string name="completed">已完成</string>
 
     <string name="settings">设置</string>
     <string name="general">通用</string>
     <string name="language">语言</string>
     <string name="theme">主题</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
     <string name="text_size">文字大小</string>
     <string name="text_size_small">小</string>
     <string name="text_size_default">默认</string>
@@ -39,15 +41,12 @@
 
     <string name="band">频段</string>
     <string name="hotspot_type">热点类型</string>
-    <string name="search_nearby_devices">搜索附近设备</string>
-    <string name="searching">搜索中</string>
     <string name="cancel">取消</string>
     <string name="back">返回</string>
 
     <string name="elapsed_time">耗时</string>
 
     <string name="concurrency">STA/AP 并发</string>
-    <string name="manual_test">手动测试</string>
     <string name="reset">重置</string>
 
     <string name="log">日志</string>
@@ -118,6 +117,7 @@
     <string name="notification_channel_description">收到文件时的通知</string>
     <string name="notification_file_received_title">已收到文件</string>
     <string name="notification_file_received_text">点击查看 %1$s</string>
+    <string name="notification_file_received_chat_text">点按即可在聊天中查看 %1$s</string>
     <string name="mesh_service_channel_name">网状网络连接</string>
     <string name="mesh_service_notification_title">Project Mesh 已连接</string>
     <string name="mesh_service_notification_text">屏幕关闭时保持连接。</string>
@@ -137,4 +137,96 @@
     <string name="conversation_no_messages">还没有消息</string>
     <string name="enter_device_name">输入新的设备名称</string>
     <string name="submit">提交</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_skip">跳过</string>
+    <string name="onboarding_next">下一步</string>
+    <string name="onboarding_get_started">开始使用</string>
+    <string name="onboarding_s1_title">即使没有互联网或手机信号，也能保持联系。</string>
+    <string name="onboarding_s1_body">Project Mesh 让附近的手机直接互相通信，就像手机上的对讲机，无需互联网。</string>
+    <string name="onboarding_s2_title">您的手机也可能帮助附近的设备转发消息。</string>
+    <string name="onboarding_s2_body">这能让大家保持连接，会消耗少量电量。</string>
+    <string name="onboarding_s3_title">选择您的名称</string>
+    <string name="onboarding_s3_body">附近的其他人会看到这个名称。留空则使用访客名称。您之后可以在“设置”中更改。</string>
+    <string name="onboarding_username_label">用户名</string>
+
+    <!-- Accessibility action labels -->
+    <string name="copy_device_name">复制设备名称</string>
+    <string name="copy_ip_address">复制 IP 地址</string>
+    <string name="copy_message">复制消息</string>
+    <string name="message_options">打开消息选项</string>
+
+    <!-- Error messages -->
+    <string name="error_wifi_off">Wi-Fi 已关闭。请打开 Wi-Fi，然后重新启动热点。</string>
+    <string name="error_link_no_config">网格连接链接无效。请使用新链接重试，或使用二维码。</string>
+    <string name="error_link_unreadable">无法读取链接。请确保复制了完整链接，或改用二维码。</string>
+    <string name="error_qr_unrelated">二维码无关。请扫描另一台设备屏幕上的二维码。</string>
+    <string name="error_file_open_failed">无法打开此文件。</string>
+    <string name="error_file_open_unsupported">此设备无法打开该文件类型。请先下载，再用其他应用打开。</string>
+    <string name="receive_file_saved">文件已保存</string>
+    <string name="save_folder_selected">保存文件夹已设为 %1$s</string>
+    <string name="error_file_save_failed">无法保存文件。请检查存储空间是否充足。</string>
+    <string name="error_folder_create_failed">无法保存文件夹。请在“设置”中检查权限，然后重试。</string>
+    <string name="error_file_unavailable">文件已不可用。发送方已离线或文件已被删除。</string>
+    <string name="error_save_folder_failed">无法保存到所选文件夹。请在“设置”中换一个文件夹后重试。</string>
+    <string name="error_conversation_load_failed">无法加载对话。聊天可能已被删除，或连接已断开。</string>
+    <string name="error_conversation_generic">加载对话时出错。请刷新后重试。</string>
+    <string name="error_conversations_load_failed">无法加载对话。请点按“重试”。</string>
+    <string name="error_wifi_no_device">未选择通信设备。请选择一个用户或附近的设备。</string>
+    <string name="error_wifi_permission">Project Mesh 需要查找附近设备的权限。请在设备上前往：设置 &gt; 应用 &gt; Project Mesh，并授予权限。</string>
+    <string name="error_wifi_pair_failed">无法配对设备。请确保设备就在附近，然后重试。</string>
+
+    <!-- How Mesh Works (User Education) -->
+    <string name="help">帮助</string>
+    <string name="open">打开</string>
+    <string name="how_mesh_works_title">Mesh 的工作原理</string>
+    <string name="how_mesh_works_link">Mesh 是如何工作的？</string>
+    <string name="how_mesh_works_q_what">什么是 Mesh？</string>
+    <string name="how_mesh_works_a_what">Mesh 让附近的手机无需互联网或手机信号即可直接互相连接。\n\n网格中的每部手机都可以发送、接收数据，并为其他手机转发数据。</string>
+    <string name="how_mesh_works_q_phones">可以连接多少部手机？</string>
+    <string name="how_mesh_works_a_phones">这取决于手机。每部手机的热点只能接入有限数量的设备，而且每部手机的上限都不同。\n\n能够同时开启热点并加入另一个热点的手机可以转发数据，从而让更多手机加入网格。</string>
+    <string name="how_mesh_works_q_vs_wifi">它为什么比 Wi-Fi 更好？</string>
+    <string name="how_mesh_works_a_vs_wifi">普通 Wi-Fi 依赖单个路由器。如果您离它太远，或者它停止工作，连接就会中断。\n\n• Mesh 没有中央路由器，手机之间直接连接。\n• 如果一台设备离开，其他设备仍可保持连接。例外是开启热点的那部手机：如果它停止，加入它的手机就会断开。\n\n总结：Wi-Fi 最适合在家或办公室使用。Mesh 适用于没有路由器或互联网的地方。</string>
+    <string name="how_mesh_works_q_connect">如何连接？</string>
+    <string name="how_mesh_works_a_connect">• 一部手机打开“首页”标签并点按“启动热点”。\n• 其他手机扫描该手机的二维码，或将收到的连接链接粘贴到“首页”标签中即可加入。</string>
+    <string name="how_mesh_works_q_disconnect">如何断开连接？</string>
+    <string name="how_mesh_works_a_disconnect">• 如果是您启动的热点：在“首页”标签上点按“停止热点”。所有加入您热点的手机都会断开。\n• 如果您加入了别人的热点：在“首页”标签上点按该连接旁的 X。</string>
+    <string name="how_mesh_works_q_privacy">我的隐私会受到尊重吗？</string>
+    <string name="how_mesh_works_a_privacy">每个连接都受热点的 Wi-Fi 密码保护，因此只有拥有密码、连接链接或二维码的人才能加入。\n\n消息和文件没有端到端加密。为您转发数据的手机可能读取这些数据。\n\n网格中的其他人可以看到您的设备名称及其网格地址。本应用不会读取或分享您的位置。它请求位置权限，是因为 Android 用该权限来控制查找附近的 Wi-Fi 设备。</string>
+    <string name="how_mesh_works_q_range">覆盖范围有多大？</string>
+    <string name="how_mesh_works_a_range">范围就是两部手机之间的普通 Wi-Fi 范围。墙壁和其他障碍物会缩短范围。中间的手机可以转发数据，因此网格可以比单部手机覆盖得更远。\n\n如果您在 Android 10 或更高版本上开启热点，可以选择频段：\n• 2.4GHz：覆盖更远，穿墙能力更好，但速度较慢。\n• 5GHz：速度更快，但范围较短。</string>
+    <string name="how_mesh_works_q_battery">对电池续航有什么影响？</string>
+    <string name="how_mesh_works_a_battery">保持连接会消耗少量电量，因为您的手机会保持 Wi-Fi 开启，并可能为他人转发数据。为节省电量，不需要 Mesh 时请断开连接。</string>
+    <string name="how_mesh_works_q_when">什么时候最适用？</string>
+    <string name="how_mesh_works_a_when">在互联网或手机信号不可用或不稳定的地方，Mesh 最有用。\n\n• 灾害：Mesh 不依赖城市基础设施，因此救援人员和急救人员可以保持通信。如果某个用户超出范围，消息可以通过其他设备转发。\n• 断电断网和偏远地区：在停电、网络中断或没有信号的地方，Mesh 让附近的人保持联系。</string>
+    <string name="how_mesh_works_q_pages">每个页面有什么用？</string>
+    <string name="how_mesh_works_a_pages">• 首页：启动热点，或通过“通过二维码扫描连接”或“通过输入链接地址连接”加入热点。\n• 网络：列出网格中的设备，显示每台设备的名称、地址、延迟和跳数。点按设备可以对其执行 ping。\n• 接收：显示发送给您的文件。接受或拒绝传输，然后将其下载到“设置”中选择的文件夹，或将其删除。\n• 聊天：与网格中其他设备的一对一对话。第一个屏幕列出您的对话，显示每个人是否在线、最新消息和未读消息。点按一个对话即可打开。要发送文件，请在对话中点按回形针并选择一个或多个文件；每个文件都会显示是否已被接受。\n• 设置：更改语言、主题、文字大小、设备名称和保存文件夹，开启或关闭自动完成，以及重启服务器。</string>
+    <string name="how_mesh_works_q_bluetooth">我还能用蓝牙耳机吗？</string>
+    <string name="how_mesh_works_a_bluetooth">可以！</string>
+    <string name="how_mesh_works_q_other_phone">我能在另一部手机上重新登录我的聊天吗？</string>
+    <string name="how_mesh_works_a_other_phone">很遗憾，不能。您的聊天可以保存，但只保存在所用的设备上。每个节点都是唯一的。</string>
+    <string name="how_mesh_works_q_which_phone">哪种手机最合适？</string>
+    <string name="how_mesh_works_a_which_phone">Project Mesh 可在 Android 8.0 或更高版本上运行。某些选项（例如选择 Wi-Fi 频段）需要 Android 10 或更高版本。\n\n要为他人转发数据，手机必须能够同时开启热点并加入另一个热点。并非所有手机都能做到。如果您的手机不能，那么在加入其他热点时“启动热点”会显示为灰色，在开启热点时各个连接按钮会显示为灰色。</string>
+
+    <!-- Contextual help -->
+    <string name="help_close">关闭帮助</string>
+    <string name="help_uri_step_prefix">"点按"</string>
+    <string name="help_uri_step_link">此处</string>
+    <string name="help_uri_step_suffix">"了解什么是链接地址"</string>
+    <string name="help_uri_title">什么是链接地址？</string>
+    <string name="help_uri_body_1">链接地址（URI）是一个让另一部手机加入您热点的链接。它以 meshrabiya:// 开头，包含加入所需的信息：网络名称、密码、端口和网格地址。</string>
+    <string name="help_uri_body_2">只与您希望加入网格的人分享。任何拿到该链接的人都可以加入，因为它包含您的热点密码。</string>
+    <string name="help_uri_body_3">“首页”标签上的二维码包含同一个链接。</string>
+    <string name="help_uri_body_4">URI 是 Uniform Resource Identifier（统一资源标识符）的缩写。Meshrabiya 是 Project Mesh 用来建立这些连接的开源网络库。</string>
+    <string name="help_hotspot_options_link">选项</string>
+    <string name="help_hotspot_options_title">常见问题</string>
+    <string name="help_hotspot_options_body">AUTO、WIFIDIRECT_GROUP 和 LOCALONLY_HOTSPOT 是什么意思？\nAUTO（默认）由应用自动选择。WIFIDIRECT_GROUP 使用 Wi-Fi 直连开启热点。LOCALONLY_HOTSPOT 使用 Android 的本地热点。\n\n快速分享提示“无法分享 1 个文件，因为您的手机正在使用 Wi-Fi 直连”。该怎么办？\n停止这部手机或另一部手机上的热点，然后重试。其中一部手机仍在使用 Wi-Fi 直连。\n\n应该使用哪个频段？\n5 GHz 速度更快。2.4 GHz 覆盖更远，穿过墙壁和家具的能力更好，但速度较慢。\n\n热点运行时可以更改热点类型吗？\n不可以。只有在热点停止时才能更改类型。停止热点会断开所有加入它的设备。\n\n连接 Wi-Fi 路由器时使用 LOCALONLY_HOTSPOT 会怎样？\n能够同时开启热点和加入热点的手机可以保持与路由器的连接。其他手机在开启热点时会断开路由器。</string>
+    <string name="help_log_link">这是什么？</string>
+    <string name="help_log_title">关于日志页面</string>
+    <string name="help_log_body_intro">日志页面实时显示来自 Meshrabiya 和 Project Mesh 本身的网络事件日志，主要供 Project Mesh 开发人员使用。以下是阅读一行日志的方法：</string>
+    <string name="help_log_example">[15:16:52.290] [WifiDirectManager: 169.254.33.215] Wifi2pChannel initialized</string>
+    <string name="help_log_part_time">[15:16:52.290]：事件发生的时间（时、分、秒、毫秒）。</string>
+    <string name="help_log_part_component">WifiDirectManager：处理该事件的网络引擎部分。Project Mesh 自身写入的日志行没有方括号部分。</string>
+    <string name="help_log_part_address">169.254.33.215：记录该日志的设备的虚拟网格地址。</string>
+    <string name="help_log_part_event">Wifi2pChannel initialized：发生了什么。这里表示 Wi-Fi 直连（P2P）通道已成功打开。</string>
 </resources>
