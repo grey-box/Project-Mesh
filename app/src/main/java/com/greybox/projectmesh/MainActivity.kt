@@ -18,7 +18,6 @@ import com.greybox.projectmesh.app.AppViewModel
 import com.greybox.projectmesh.app.DeepLink
 import com.greybox.projectmesh.debug.CrashHandler
 import com.greybox.projectmesh.debug.CrashScreenActivity
-import com.greybox.projectmesh.logging.ReleaseTree
 import com.greybox.projectmesh.navigation.AppNavHost
 import com.greybox.projectmesh.navigation.BottomNavItem
 import com.greybox.projectmesh.testing.TestDeviceService
@@ -40,15 +39,6 @@ class MainActivity : ComponentActivity(), DIAware {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_ProjectMesh)
         super.onCreate(savedInstanceState)
-
-        // Init Timber for Debug Build
-        if (BuildConfig.DEBUG) {
-            Timber.plant(Timber.DebugTree())
-        } else {
-            Timber.plant(ReleaseTree())
-        }
-
-        Timber.d("Timber init in ${BuildConfig.BUILD_TYPE}")
 
         // crash screen
         CrashHandler.init(applicationContext, CrashScreenActivity::class.java)
