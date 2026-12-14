@@ -668,9 +668,17 @@ class AppServer(
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             }
 
-            val pendingIntent = PendingIntent.getActivity(
-                appContext, 1005, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            // One id per conversation, for the notification and its PendingIntent. With a
+            // shared id, a second sender's notification replaced the first, and
+            // FLAG_UPDATE_CURRENT pointed the remaining tap at the second sender's chat.
+            val notificationId = conversationId.hashCode()
+            val pendingIntent =
+                PendingIntent.getActivity(
+                    appContext,
+                    notificationId,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
 
             val channelId = "file_receive_channel"
 
@@ -685,7 +693,7 @@ class AppServer(
                 .build()
 
             val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.notify(1005, notification)
+            notificationManager.notify(notificationId, notification)
 
             Timber.d("AppServer", "Showed notification for file in chat")
         } catch (e: Exception) {
