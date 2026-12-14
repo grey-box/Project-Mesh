@@ -10,6 +10,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.rememberScrollState
@@ -25,11 +26,12 @@ import com.greybox.projectmesh.R
 fun RequestPermissionsScreen(skipPermissions: Boolean) {
     val context = LocalContext.current
 
-    // Track permission states
-    var currentStep by remember { mutableIntStateOf(if (skipPermissions) 6 else 0) }
-    var showBatteryDialog by remember { mutableStateOf(false) }
-    if (showBatteryDialog) {
-        BatteryOptimizationDialog(onDismiss = { showBatteryDialog = false })
+    // Saveable, so a rotation does not restart the walk and repeat its prompts.
+    var currentStep by rememberSaveable { mutableIntStateOf(if (skipPermissions) 6 else 0) }
+    // The battery prompt shows at most once per walk; closing it ends the walk
+    // whether or not the user changed the setting.
+    if (currentStep == 5 && !isBatteryOptimizationDisabled(context)) {
+        BatteryOptimizationDialog(onDismiss = { currentStep = 6 })
     }
 
     val nearbyWifiPermissionLauncher = rememberLauncherForActivityResult(
@@ -117,9 +119,9 @@ fun RequestPermissionsScreen(skipPermissions: Boolean) {
                     currentStep = 5
                 }
             }
-            5 -> { // Handle Battery Optimization
-                if (!isBatteryOptimizationDisabled(context)) {
-                    showBatteryDialog = true
+            5 -> { // Battery optimization: the dialog above handles the prompt
+                if (isBatteryOptimizationDisabled(context)) {
+                    currentStep = 6
                 }
             }
         }

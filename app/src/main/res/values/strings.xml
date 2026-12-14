@@ -12,17 +12,13 @@
     <string name="hotspot_status_online">Online</string>
     <string name="hotspot_status_offline">Offline</string>
     <string name="instruction">"Or, enter the connect URI below:\n"
-                                "1. Make sure Bluetooth is enabled\n"
-                                "2. Allow everyone to share data via Quick Share\n"
-                                "3. After getting the URI, click copy\n"
-                                "4. Paste the URI into the text field below\n"
-                                "5. Click \"Connect via Entering Connect URI\""
+                                "1. Get the connect URI from the other device, for example in a text message\n"
+                                "2. Paste the URI into the text field below\n"
+                                "3. Tap \"Connect via Entering Connect URI\""
     </string>
-    <string name="instruction_start_hotspot">"To share the connect URI:\n"
-                        "1. Make sure Bluetooth is enabled on this device\n"
-                        "2. Click \"Share connect URI\"\n"
-                        "3. Select Quick Share\n"
-                        "4. Choose a nearby device you want to share the URI with"
+    <string name="instruction_start_hotspot">"To send the connect URI instead of the QR code:\n"
+                        "1. Tap \"Share connect URI\"\n"
+                        "2. Choose an app to send it with, such as your text messages"
     </string>
     <string name="prompt_enter_uri">Enter Connect URI (Starts with "meshrabiya://")</string>
 
