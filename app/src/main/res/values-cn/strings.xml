@@ -11,8 +11,8 @@
     <string name="hotspot_status">热点状态</string>
     <string name="hotspot_status_online">在线</string>
     <string name="hotspot_status_offline">离线</string>
-    <string name="instruction">或者，在下方输入链接地址：\n1. 确保蓝牙已开启\n2. 允许所有人通过快速分享共享数据\n3. 获得链接地址之后，点击复制\n4. 将链接粘贴到下方文本框\n5. 点击“通过输入链接地址连接”</string>
-    <string name="instruction_start_hotspot">要分享连接URI：\n1. 确保此设备上的蓝牙已启用\n2. 点击“分享连接URI”\n3. 选择快速分享\n4. 选择您想共享URI的附近设备</string>
+    <string name="instruction">或者，在下方输入链接地址：\n1. 从另一台设备获取链接地址，例如通过短信\n2. 将链接粘贴到下方文本框\n3. 点击“通过输入链接地址连接”</string>
+    <string name="instruction_start_hotspot">如果不用二维码，也可以这样发送链接地址：\n1. 点击“分享链接地址”\n2. 选择一个应用来发送，例如短信</string>
     <string name="prompt_enter_uri">输入链接地址(以"meshrabiya://"开头)</string>
     <string name="from">来自</string>
     <string name="status">状态</string>
