@@ -36,6 +36,9 @@ class CrashHandler(private val context: Context, private val defaultHandler: Unc
     companion object {
         fun init(applicationContext: Context, activityToBeLaunched: Class<*>)
         {
+            // MainActivity calls this on every onCreate. Wrapping the installed handler
+            // again would chain one more CrashHandler per rotation.
+            if (Thread.getDefaultUncaughtExceptionHandler() is CrashHandler) return
             val handler = CrashHandler(applicationContext,Thread.getDefaultUncaughtExceptionHandler() as UncaughtExceptionHandler, activityToBeLaunched)
             Thread.setDefaultUncaughtExceptionHandler(handler)
         }

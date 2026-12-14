@@ -49,10 +49,12 @@ import com.greybox.projectmesh.user.UserEntity
 import com.ustadmobile.meshrabiya.log.MNetLogger
 import java.text.SimpleDateFormat
 import java.util.Date
+import timber.log.Timber
 import com.greybox.projectmesh.data.AndroidReceivedFileSaver
 import com.greybox.projectmesh.data.ReceivedFileSaver
 import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.data.SharedPrefsSettingsRepository
+import com.greybox.projectmesh.logging.ReleaseTree
 import com.greybox.projectmesh.mesh.MeshServiceController
 
 /*
@@ -96,6 +98,10 @@ class GlobalApp : Application(), DIAware {
     }
     override fun onCreate() {
         super.onCreate()
+        // Here, not in an Activity: Activity.onCreate runs again on every rotation, and
+        // each extra tree printed every log line once more.
+        Timber.plant(if (BuildConfig.DEBUG) Timber.DebugTree() else ReleaseTree())
+        Timber.d("Timber init in ${BuildConfig.BUILD_TYPE}")
         val sharedPrefs: SharedPreferences by di.instance(tag = "settings")
         val uuid = sharedPrefs.getString("UUID", null)
         if (uuid == null) {
