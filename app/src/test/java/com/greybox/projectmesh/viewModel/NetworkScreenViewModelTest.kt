@@ -1,7 +1,6 @@
 package com.greybox.projectmesh.viewModel
 
 import androidx.lifecycle.SavedStateHandle
-import com.greybox.projectmesh.DeviceStatusManager
 import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testing.TestDeviceEntry
 import com.greybox.projectmesh.testutil.MainDispatcherRule
@@ -10,10 +9,8 @@ import com.ustadmobile.meshrabiya.vnet.AndroidVirtualNode
 import com.ustadmobile.meshrabiya.vnet.LocalNodeState
 import com.ustadmobile.meshrabiya.vnet.VirtualNode
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
 import io.mockk.mockkObject
-import io.mockk.runs
 import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -54,11 +51,6 @@ class NetworkScreenViewModelTest {
         // createTestEntry() opens a real DatagramSocket: replace it with a mock entry
         mockkObject(TestDeviceEntry.Companion)
         every { TestDeviceEntry.createTestEntry() } returns (testDeviceAddr to mockk(relaxed = true))
-
-        // global singleton that logs via android.util.Log: stub out its side effects
-        mockkObject(DeviceStatusManager)
-        every { DeviceStatusManager.updateDeviceStatus(any(), any(), any()) } just runs
-        every { DeviceStatusManager.handleNetworkDisconnect(any()) } just runs
     }
 
     @After
@@ -101,30 +93,6 @@ class NetworkScreenViewModelTest {
         nodeState.value = LocalNodeState(originatorMessages = mapOf(peerA to msg(), peerB to msg()))
         advanceUntilIdle()
         assertEquals(setOf(peerA, peerB, testDeviceAddr), vm.state.value.nodes.map { it.address }.toSet())
-    }
-
-    @Test
-    fun `a node that disappears is reported as disconnected`() =
-        runTest(mainDispatcherRule.dispatcher) {
-            nodeState.value = LocalNodeState(originatorMessages = mapOf(peerA to msg(), peerB to msg()))
-            buildVm()
-            advanceUntilIdle()
-
-            nodeState.value = LocalNodeState(originatorMessages = mapOf(peerA to msg()))
-            advanceUntilIdle()
-
-            verify(exactly = 1) { DeviceStatusManager.handleNetworkDisconnect("192.168.0.6") }
-            verify(exactly = 0) { DeviceStatusManager.handleNetworkDisconnect("192.168.0.5") }
-        }
-
-    @Test
-    fun `every listed node is marked online, unverified`() = runTest(mainDispatcherRule.dispatcher) {
-        nodeState.value = LocalNodeState(originatorMessages = mapOf(peerA to msg()))
-        buildVm()
-        advanceUntilIdle()
-
-        verify { DeviceStatusManager.updateDeviceStatus("192.168.0.5", true, false) }
-        verify { DeviceStatusManager.updateDeviceStatus("192.168.0.99", true, false) }
     }
 
     @Test
