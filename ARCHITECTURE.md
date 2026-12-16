@@ -1,0 +1,125 @@
+# Architecture
+
+How the parts of Project Mesh fit together: enough to know which file to open.
+The details are in the code and its KDoc, and the reasons behind the larger
+choices are in [docs/adr](docs/adr). Words such as *node*, *peer* and
+*transfer* are defined in [GLOSSARY.md](GLOSSARY.md).
+
+## The two networks
+
+Project Mesh is an ordinary HTTP app running on an unusual network.
+
+- **The mesh** comes from [Meshrabiya](https://github.com/UstadMobile/Meshrabiya).
+  Its `AndroidVirtualNode` starts hotspots, joins other phones, and routes
+  traffic between them. Each phone gets a virtual address, which it keeps across
+  restarts.
+- **The app's traffic** is HTTP over that mesh. Every phone runs an `AppServer`
+  and calls its peers' servers with OkHttp. The shared `OkHttpClient` is built on
+  the node's socket factory, which is what makes a request to a virtual address
+  travel over the mesh. Use that client for every call to a peer.
+
+```mermaid
+flowchart TD
+    UI[Compose screens] --> VM[ViewModels]
+    VM --> Settings[SettingsRepository]
+    VM --> Repos[UserRepository and ConversationRepository]
+    VM --> Server[AppServer]
+    VM --> Node[AndroidVirtualNode]
+    VM --> Status[DeviceStatusManager]
+    Status --> Server
+    Server --> Repos
+    Repos --> DB[(MeshDatabase)]
+    Server -- HTTP through the node --> Peer[AppServer on another phone]
+```
+
+## Where things live
+
+Packages are under `app/src/main/java/com/greybox/projectmesh/`.
+
+| Package | Contents |
+| --- | --- |
+| `app/`, `arch/`, `navigation/` | The app shell: `AppViewModel`, the `StateViewModel` contract, routes and the bottom bar |
+| `views/`, `viewModel/` | Every screen except chat, and their ViewModels |
+| `messaging/` | Chat: screens, ViewModels, message and conversation storage, handling of incoming messages |
+| `server/` | `AppServer`: the HTTP server, the calls to peers, and file transfers |
+| `mesh/` | The foreground service that keeps the link alive |
+| `data/`, `db/`, `user/` | Settings, the Room database, and known users |
+| `components/`, `ui/theme/` | Reusable composables and design tokens |
+| `testing/` | The built-in test devices. This ships in the app; unit tests are in `app/src/test/` |
+| `debug/`, `logging/` | Crash screen and release logging |
+| `extension/`, `util/` | Helpers |
+
+`GlobalApp` holds the Kodein dependency graph. To find out how something is
+built, or what there is only one of, look there.
+
+## What happens at startup
+
+1. `GlobalApp` creates this phone's UUID on first launch and builds the
+   dependency graph. When the graph is ready it starts `AppServer` and
+   `MeshServiceController`, so the server runs whichever screen is open.
+2. `MainActivity` turns the launch Intent into a `DeepLink`, once, and hands it to
+   `AppViewModel`.
+3. `AppViewModel` decides what to show: onboarding on a first run, otherwise
+   `AppNavHost`.
+
+## How a peer becomes known
+
+1. Meshrabiya reports which nodes it can hear, through the node's state.
+2. `NetworkScreenViewModel` passes nodes that appear or disappear to
+   `DeviceStatusManager`, which holds who is online.
+3. `DeviceStatusManager` checks the peer with `/ping`, then asks `AppServer` to
+   fetch `/myinfo`: the peer's UUID and name.
+4. `AppServer` saves the user and creates the conversation.
+
+Step 2 happens only in `NetworkScreenViewModel`. Nothing in the background
+reports nodes, so a new peer does not reach the chat list until the Network tab
+has been opened.
+
+## How a message travels
+
+1. `ChatScreenViewModel` saves the message to Room, so it appears immediately.
+2. If the peer is online, `AppServer` posts it as JSON to the peer's `/chat`.
+3. The peer's `AppServer` validates it, `MessageNetworkHandler` finds the
+   conversation, and it is saved to Room there.
+4. Both screens update because they observe Room, not because anything tells them.
+
+A failed send is marked on screen for as long as that chat stays open. Nothing
+queues it or tries again.
+
+## How a file travels
+
+The receiver pulls the file. The sender never pushes it.
+
+1. The sender posts an offer to `/send` with the file's name, size and transfer
+   id, and sends an ordinary chat message announcing it.
+2. The receiver lists the offer as pending and raises a notification.
+3. Accepting downloads the bytes from the sender's `/download/` endpoint into the
+   app's private storage. Declining calls `/decline/`.
+
+The sender therefore has to stay on the mesh, with the app running, until the
+download ends.
+
+## What is stored, and where
+
+| Data | Where |
+| --- | --- |
+| Messages, conversations, users | Room, in `MeshDatabase` |
+| Settings, the phone's UUID, whether onboarding is done | Two SharedPreferences files, owned by `SettingsRepository` |
+| Virtual address, remembered networks | DataStore, shared with Meshrabiya |
+| Received files | App-private storage, each with a `.rx.json` file describing the transfer |
+
+Room falls back to a destructive migration. Raising the database version without
+writing a migration deletes every user's messages instead of failing.
+
+## Things that surprise people
+
+- **A received message carries the receiver's clock.** The sender's timestamp is
+  dropped on arrival, because sorting by two phones' clocks put messages out of
+  order.
+- **Your own messages have the sender `"Me"`.** Unread counts depend on it.
+- **A conversation's id is both phones' UUIDs, sorted and joined**, so each side
+  works out the same id alone.
+- **`chatScreen/{ip}` takes an IP address or a conversation id.** An address opens
+  the live chat. An id opens the stored one, which works with the peer gone.
+- **Two fake peers are always there**, in release builds too. One echoes what you
+  send and one is always offline. See `TestDeviceService`.
