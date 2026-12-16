@@ -29,10 +29,10 @@ Mesh is a separate project rather than a UNI feature because networking is its o
 ## What works today
 
 - **Offline Wi-Fi mesh.** Phones connect to each other over Wi-Fi Direct or a local-only hotspot, with no router or internet. Routing between nodes is handled by [Meshrabiya](https://github.com/UstadMobile/Meshrabiya).
-- **Join by QR code.** A phone that starts a hotspot shows a QR code. Scanning it from another phone connects the two. A connect link can be shared instead when scanning is not practical.
+- **Join by QR code.** A phone that starts a hotspot shows a QR code. Scanning it from another phone connects the two. A connect URI can be shared instead when scanning is not practical.
 - **Messaging.** One-to-one chat with any node on the mesh. Conversations are stored on the phone.
 - **File sharing.** Send files to another phone on the mesh, with transfer progress and the option to accept or decline on the receiving side.
-- **Notifications.** New messages and incoming files raise a notification that opens the relevant chat or the Receive tab.
+- **Notifications.** Incoming files raise a notification that opens the relevant chat or the Receive tab.
 - **Network tools.** The Network tab lists the nodes on the mesh. Tap a node to see its ping time and hop count.
 - **Log tab.** Logs can be viewed and copied in the app (debug builds only).
 - **Settings.** Light, dark, or system theme, device name, and interface language (English, Spanish, French, Simplified Chinese).
@@ -95,39 +95,17 @@ Install the app on every phone that will take part in the network. The first bui
 2. Follow the onboarding screens and choose a username.
 3. On the first phone, open the **Home** tab and tap **Start Hotspot**. A QR code appears.
 4. On a second phone, open the **Home** tab, tap **Connect via QR Code Scan**, and scan the first phone's code. Repeat for each phone you want to add. A phone only needs to scan one neighbor to join.
-5. Open the **Chat** tab to message a connected phone, and tap the paperclip in a conversation to share files.
+5. Open the **Network** tab to see the connected phones, then the **Chat** tab to message one, and tap the paperclip in a conversation to share files.
 
-## Architecture
+## Working on the code
 
-- **Language and UI:** Kotlin, Jetpack Compose, Material 3
-- **Pattern:** MVVM with a single UI state holder per screen. Screens are being migrated to this pattern, so older code may differ.
-- **Networking:** Meshrabiya provides the virtual mesh network and manages the Wi-Fi Direct and hotspot connections. Application traffic (messages and file transfers) travels over HTTP. Each phone runs an embedded NanoHTTPD server and calls its peers with OkHttp.
-- **Storage:** Room for conversations, messages, and users. SharedPreferences for settings.
-- **Dependency injection:** Kodein
+Project Mesh is written in Kotlin with Jetpack Compose. [Meshrabiya](https://github.com/UstadMobile/Meshrabiya) provides the mesh network, and messages and files travel over it as HTTP.
 
-Packages live under `app/src/main/java/com/greybox/projectmesh/`:
-
-| Package | Contents |
-|---|---|
-| `views/`, `viewModel/` | Screens and their ViewModels |
-| `messaging/` | Chat UI, message and conversation storage, and the network handler for incoming messages |
-| `server/` | The embedded HTTP server |
-| `navigation/` | Bottom navigation and the app-level navigation host |
-| `data/`, `db/`, `user/` | Settings repository, Room database, and user records |
-| `arch/`, `app/` | Shared ViewModel base class and the app-level ViewModel |
-| `components/`, `ui/theme/` | Reusable UI components, design tokens, and theme |
-| `debug/`, `logging/` | Crash handling and log trees |
-| `util/`, `extension/` | Helpers for locale, notifications, and networking |
-
-## A guide to contributing
-
-Project Mesh is developed in large part through university partnerships and capstone projects. Each team works on a focused mandate while the project maintains continuity across teams. If you are joining as a contributor:
-
-1. **Branch from the current team branch, not from `main`.** Ask your Grey-Box lead which branch is active.
-2. **Keep user-facing language simple.** The interface should feel like a communication tool, not a network administration console. People should not need to understand "client" and "server" to send a message.
-3. **Keep what works and what is planned visibly separate.** Do not present planned functionality as if it works.
-4. **Test on real phones**, from more than one manufacturer where you can. Wi-Fi behavior varies by device.
-5. **Run the unit tests** before opening a pull request: `./gradlew :app:testDebugUnitTest`
+- [CONTRIBUTING.md](CONTRIBUTING.md): start here if you are joining the project. It covers how a change gets merged and where to write things down.
+- [ARCHITECTURE.md](ARCHITECTURE.md): how the parts fit together, and how a message or a file travels.
+- [GLOSSARY.md](GLOSSARY.md): what the project's own words mean.
+- [AGENTS.md](AGENTS.md): the rules every change follows, for people and for coding agents.
+- [docs/adr](docs/adr): why the larger technical choices were made.
 
 Bugs and ideas are welcome as [issues](https://github.com/grey-box/Project-Mesh/issues).
 
