@@ -21,6 +21,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Docs refer only to things that exist
+        run: python3 scripts/check_docs.py
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
