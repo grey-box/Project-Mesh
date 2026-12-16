@@ -1,8 +1,7 @@
 package com.greybox.projectmesh
 
 import org.junit.Assert.fail
-import
-  org.junit.Test
+import org.junit.Test
 
 class CiRedCheckTest {
     @Test
