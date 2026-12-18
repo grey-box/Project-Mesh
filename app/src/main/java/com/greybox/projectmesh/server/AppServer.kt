@@ -109,6 +109,30 @@ class AppServer(
         return newFixedLengthResponse(Response.Status.OK, "application/json", userJson)
     }
 
+    private fun handleUpdateUserInfo(session: IHTTPSession): Response {
+        // parseBody reads exactly Content-Length bytes. Reading to the end of the stream
+        // would wait on the kept-alive connection until the socket timed out.
+        val body = mutableMapOf<String, String>()
+        session.parseBody(body)
+        val pushedUser =
+            try {
+                json.decodeFromString(UserEntity.serializer(), body["postData"].orEmpty())
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        if (pushedUser == null || pushedUser.uuid.isBlank() || pushedUser.name.isBlank()) {
+            Timber.tag("AppServer").w("Rejected /updateUserInfo: body is not a user record")
+            return newFixedLengthResponse(
+                Response.Status.BAD_REQUEST,
+                "application/json",
+                """{"error":"Invalid user data"}""",
+            )
+        }
+        runBlocking {
+            userRepository.insertOrUpdateUser(pushedUser.uuid, pushedUser.name, pushedUser.address)
+        }
+        return newFixedLengthResponse(Response.Status.OK, "application/json", """{"status":"OK"}""")
+    }
 
     // Restart method to stop and start the server with an optional new IP address
     fun restart() {
@@ -223,8 +247,6 @@ class AppServer(
         // Extracts the URI from the session, which is the path of the request
         val path = session.uri
         mLogger(Log.INFO, "$logPrefix : ${session.method} ${session.uri}")
-        //Create instance of the JSON Schema
-        val JSONschema = JSONSchema()
 
         if (path.startsWith("/ping")) {
             //Simple endpoint to check if server is responsive
@@ -232,60 +254,11 @@ class AppServer(
         }
 
         // check if the path is for download, indicating the request wants to download a file
-            // 1) /myinfo route
         if (path.startsWith("/myinfo")) {
-                return handleMyInfoRequest()
-            }
-            else if (path.startsWith("/updateUserInfo")) {
-                // Read the POST body (assumed JSON)
-                val postData = session.inputStream.bufferedReader().readText()
-
-                //Validates JSON payload
-                if(!JSONschema.schemaValidation(postData)){
-                    return newFixedLengthResponse(
-                        Response.Status.BAD_REQUEST, "application/json", """{"error":"Invalid JSON schema"}"""
-                    )
-                }
-
-                try {
-                    // Decode the JSON payload into a UserEntity
-                    val updatedUser = json.decodeFromString(UserEntity.serializer(), postData)
-                    // Update or insert the user info in the database
-                    runBlocking {
-                        userRepository.insertOrUpdateUser(updatedUser.uuid, updatedUser.name, updatedUser.address)
-                    }
-                    return newFixedLengthResponse(
-                        Response.Status.OK, "application/json", """{"status":"OK"}"""
-                    )
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    return newFixedLengthResponse(
-                        Response.Status.BAD_REQUEST, "application/json", """{"error":"Invalid user data"}"""
-                    )
-                }
-            }
-        else if (path.startsWith("/updateUserInfo")) {
-            // Read the POST body (assumed JSON)
-            val postData = session.inputStream.bufferedReader().readText()
-            try {
-                // Decode the JSON payload into a UserEntity
-                val updatedUser = json.decodeFromString(UserEntity.serializer(), postData)
-                // Update or insert the user info in the database
-                runBlocking {
-                    userRepository.insertOrUpdateUser(updatedUser.uuid, updatedUser.name, updatedUser.address)
-                }
-                return newFixedLengthResponse(
-                    Response.Status.OK, "application/json", """{"status":"OK"}"""
-                )
-            } catch (e: Exception) {
-                e.printStackTrace()
-                return newFixedLengthResponse(
-                    Response.Status.BAD_REQUEST, "application/json", """{"error":"Invalid user data"}"""
-                )
-            }
-        }
-            // 2) /download/
-        else if (path.startsWith("/download/")) {
+            return handleMyInfoRequest()
+        } else if (path.startsWith("/updateUserInfo")) {
+            return handleUpdateUserInfo(session)
+        } else if (path.startsWith("/download/")) {
             // Extracts the transfer ID (Integer)from the path by taking the last part of the path
             val xferId = path.substringAfterLast("/").toInt()
             // Find the outgoing transfer with the given xferId
