@@ -100,6 +100,30 @@ The receiver pulls the file. The sender never pushes it.
 The sender therefore has to stay on the mesh, with the app running, until the
 download ends.
 
+## Routes between phones
+
+Every phone serves these routes from `AppServer.serve()`, on port 9614
+(`DEFAULT_PORT`). Phones running different versions of the app talk to each
+other, so a change to a route, or to the type it carries, has to be one an older
+phone still understands.
+
+| Route | Request | Reply | Called by |
+| --- | --- | --- | --- |
+| `GET /ping` | Nothing | `PONG` | `checkDeviceReachable()`, from `DeviceStatusManager` |
+| `GET /myinfo` | Nothing | This phone's `UserEntity` as JSON, with `address` set to its virtual address | `requestRemoteUserInfo()` |
+| `POST /updateUserInfo` | The sender's `UserEntity` as JSON | `{"status":"OK"}`, or 400 when the UUID or name is blank | `pushUserInfoTo()`, after a device name change and from the Network tab |
+| `POST /chat` | A `Message` as JSON, checked against `JSONSchema` | `OK`, or 400 | `sendChatMessageWithStatus()` |
+| `POST /send` | Empty body. Query: `id`, `filename` (URL-encoded, a plain name with no path), `size`, `from` (the sender's virtual address) | `OK`, or 400 | `addOutgoingTransfer()` |
+| `GET /download/{id}` | Nothing | The file's bytes | `acceptIncomingTransfer()` |
+| `GET /decline/{id}` | Nothing | `OK` | `onDeclineIncomingTransfer()` |
+| `GET /getDeviceName` | Nothing | The device name as plain text | `sendDeviceName()`, which nothing calls |
+
+- **`Message` and `UserEntity` are Room entities and wire types at once.** A
+  changed field changes the database schema and the protocol together.
+- **Routes match by prefix.** A new route whose name starts with an existing one,
+  such as `/chatHistory`, is handled as `/chat`. Give it a name that starts
+  differently.
+
 ## What is stored, and where
 
 | Data | Where |
