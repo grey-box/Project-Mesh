@@ -56,6 +56,7 @@ import com.greybox.projectmesh.data.SettingsRepository
 import com.greybox.projectmesh.data.SharedPrefsSettingsRepository
 import com.greybox.projectmesh.logging.ReleaseTree
 import com.greybox.projectmesh.mesh.MeshServiceController
+import com.greybox.projectmesh.mesh.PeerReporter
 
 /*
 initialize global variables and DI(dependency injection) container
@@ -122,6 +123,8 @@ class GlobalApp : Application(), DIAware {
         //initialize deviceStatus Manager:
         val appServer: AppServer by di.instance()
         DeviceStatusManager.initialize(appServer)
+        val peerReporter: PeerReporter by di.instance()
+        peerReporter.start()
 
         //version checking migrating messages
         val hasMigratedMessages = sharedPrefs.getBoolean("has_migrated_messages", false)
@@ -416,6 +419,7 @@ class GlobalApp : Application(), DIAware {
         bind<MeshServiceController>() with singleton {
             MeshServiceController(applicationContext, instance())
         }
+        bind<PeerReporter>() with singleton { PeerReporter(instance()) }
 
         onReady {
             // clears all data in the existing tables

@@ -26,6 +26,8 @@ flowchart TD
     VM --> Server[AppServer]
     VM --> Node[AndroidVirtualNode]
     VM --> Status[DeviceStatusManager]
+    Node --> Reporter[PeerReporter]
+    Reporter --> Status
     Status --> Server
     Server --> Repos
     Repos --> DB[(MeshDatabase)]
@@ -42,7 +44,7 @@ Packages are under `app/src/main/java/com/greybox/projectmesh/`.
 | `views/`, `viewModel/` | Every screen except chat, and their ViewModels |
 | `messaging/` | Chat: screens, ViewModels, message and conversation storage, handling of incoming messages |
 | `server/` | `AppServer`: the HTTP server, the calls to peers, and file transfers |
-| `mesh/` | The foreground service that keeps the link alive |
+| `mesh/` | The foreground service that keeps the link alive, and `PeerReporter`, which reports peers coming and going |
 | `data/`, `db/`, `user/` | Settings, the Room database, and known users |
 | `components/`, `ui/theme/` | Reusable composables and design tokens |
 | `testing/` | The built-in test devices. This ships in the app; unit tests are in `app/src/test/` |
@@ -65,15 +67,14 @@ built, or what there is only one of, look there.
 ## How a peer becomes known
 
 1. Meshrabiya reports which nodes it can hear, through the node's state.
-2. `NetworkScreenViewModel` passes nodes that appear or disappear to
-   `DeviceStatusManager`, which holds who is online.
+2. `PeerReporter` passes peers that appear or disappear to `DeviceStatusManager`,
+   which holds who is online.
 3. `DeviceStatusManager` checks the peer with `/ping`, then asks `AppServer` to
    fetch `/myinfo`: the peer's UUID and name.
 4. `AppServer` saves the user and creates the conversation.
 
-Step 2 happens only in `NetworkScreenViewModel`. Nothing in the background
-reports nodes, so a new peer does not reach the chat list until the Network tab
-has been opened.
+`GlobalApp` starts `PeerReporter` with the process, so a new peer reaches the chat
+list whichever screen is open.
 
 ## How a message travels
 

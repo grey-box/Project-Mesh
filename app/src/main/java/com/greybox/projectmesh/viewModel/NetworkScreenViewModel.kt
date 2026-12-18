@@ -3,7 +3,6 @@ package com.greybox.projectmesh.viewModel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import com.greybox.projectmesh.DeviceStatusManager
 import com.greybox.projectmesh.arch.StateViewModel
 import com.greybox.projectmesh.server.AppServer
 import com.greybox.projectmesh.testing.TestDeviceEntry
@@ -17,7 +16,6 @@ import kotlinx.coroutines.flow.onEach
 import org.kodein.di.DI
 import org.kodein.di.DIAware
 import org.kodein.di.instance
-import timber.log.Timber
 import java.net.InetAddress
 
 /** One row in the node list. The IP string is converted once here, not in the UI. */
@@ -49,16 +47,13 @@ class NetworkScreenViewModel(
     // Behavior preserved from the legacy VM: the test device is always shown.
     // TODO(bug): this is injected in production builds too.
     private val testEntry = TestDeviceEntry.createTestEntry()
-    private var previousNodes = emptySet<Int>()
 
     init {
         // NOTE: no synchronous seed. Meshrabiya exposes node.state as Flow (not
         // StateFlow), so there is no .value to read. See PR description.
         node.state
             .onEach { nodeState ->
-                reportDisconnects(nodeState)
                 setState { withNodeState(nodeState) }
-                markNodesOnline()
             }
             .launchIn(viewModelScope)
         userRepository
@@ -75,24 +70,6 @@ class NetworkScreenViewModel(
                 NodeItem(address = address, ipAddress = address.toIpString(), entry = entry)
             },
         )
-    }
-
-    /** Tell DeviceStatusManager about nodes that disappeared since the last emission. */
-    private fun reportDisconnects(nodeState: LocalNodeState) {
-        val currentNodes = nodeState.originatorMessages.keys
-        (previousNodes - currentNodes).forEach { address ->
-            val ip = address.toIpString()
-            DeviceStatusManager.handleNetworkDisconnect(ip)
-            Timber.tag("NetworkScreenViewModel").d("Detected disconnection of node: $ip")
-        }
-        previousNodes = currentNodes
-    }
-
-    /** Mark every listed node online (unverified); DeviceStatusManager verifies. */
-    private fun markNodesOnline() {
-        currentState.nodes.forEach { item ->
-            DeviceStatusManager.updateDeviceStatus(item.ipAddress, true, verified = false)
-        }
     }
 
     /** User tapped a node: exchange user info. Navigation stays in the UI layer.
